@@ -188,7 +188,7 @@ export function EntryAuthView({ initialToken = '', onAuthenticated }: EntryAuthV
             <div>
               <BrandLogo />
               <h1 className="mt-7 font-display text-3xl sm:text-5xl lg:text-[52px] font-extrabold leading-[1.07] tracking-tight text-[#18181B]">
-                Menos dispersão. Mais artigos publicados em conjunto.
+                Por mais artigos publicados e oportunidades compartilhadas.
               </h1>
               <p className="mt-4 max-w-xl text-base sm:text-lg leading-relaxed text-[#52525B]">
                 Plataforma de mapeamento do <strong className="text-[#18181B]">Cachaça Research Group</strong> para reunir

@@ -109,9 +109,8 @@ export function BrandLogo({ compact = false }: { compact?: boolean }) {
           <div className="font-display text-base sm:text-[18px] font-extrabold tracking-[0.14em] text-[#18181B]">
             CACHAÇA
           </div>
-          <div className="mt-1 flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.24em] text-[#52525B]">
-            <span>RESEARCH GROUP</span>
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#B7CC49] ring-1 ring-[#18181B]" />
+          <div className="mt-1 text-[10px] font-semibold tracking-[0.24em] text-[#52525B]">
+            RESEARCH GROUP
           </div>
         </div>
       )}
