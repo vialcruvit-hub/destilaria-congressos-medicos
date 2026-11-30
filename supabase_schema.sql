@@ -2680,6 +2680,9 @@ CREATE TABLE IF NOT EXISTS public.invite_tokens (
     token TEXT NOT NULL UNIQUE,
     role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('admin', 'member')),
     invited_label TEXT,
+    invited_name TEXT,
+    invited_institution TEXT,
+    invited_whatsapp TEXT,
     created_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
     used_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
     used_at TIMESTAMPTZ,
@@ -2687,12 +2690,19 @@ CREATE TABLE IF NOT EXISTS public.invite_tokens (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE public.invite_tokens
+    ADD COLUMN IF NOT EXISTS invited_name TEXT,
+    ADD COLUMN IF NOT EXISTS invited_institution TEXT,
+    ADD COLUMN IF NOT EXISTS invited_whatsapp TEXT;
+
 ALTER TABLE public.invite_tokens ENABLE ROW LEVEL SECURITY;
 
 -- Token fundador inicial (uso único, sem expiração, cria o primeiro administrador)
-INSERT INTO public.invite_tokens (token, role, invited_label, expires_at)
-VALUES ('DRG-ADMIN-7F4K-9M2Q', 'admin', 'Token fundador inicial (uso único)', NULL)
-ON CONFLICT (token) DO NOTHING;
+INSERT INTO public.invite_tokens (token, role, invited_label, invited_name, invited_institution, expires_at)
+VALUES ('DRG-ADMIN-7F4K-9M2Q', 'admin', 'Token fundador inicial (uso único)', 'Coordenação Destilaria', 'Destilaria Research Group', NULL)
+ON CONFLICT (token) DO UPDATE SET
+    invited_name = COALESCE(public.invite_tokens.invited_name, EXCLUDED.invited_name),
+    invited_institution = COALESCE(public.invite_tokens.invited_institution, EXCLUDED.invited_institution);
 
 CREATE TABLE IF NOT EXISTS public.member_profiles (
     user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -2703,15 +2713,23 @@ CREATE TABLE IF NOT EXISTS public.member_profiles (
     institution TEXT,
     whatsapp TEXT,
     areas_of_interest TEXT[] NOT NULL DEFAULT '{}',
+    disliked_areas TEXT[] NOT NULL DEFAULT '{}',
     preferred_modalities TEXT[] NOT NULL DEFAULT '{}',
     preferred_scopes TEXT[] NOT NULL DEFAULT '{}',
     preferred_years TEXT[] NOT NULL DEFAULT '{}',
     research_goals TEXT[] NOT NULL DEFAULT '{}',
+    questionnaire_data JSONB NOT NULL DEFAULT '{}'::jsonb,
     notes TEXT,
+    onboarding_step INTEGER NOT NULL DEFAULT 0,
     onboarding_completed BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.member_profiles
+    ADD COLUMN IF NOT EXISTS disliked_areas TEXT[] NOT NULL DEFAULT '{}',
+    ADD COLUMN IF NOT EXISTS questionnaire_data JSONB NOT NULL DEFAULT '{}'::jsonb,
+    ADD COLUMN IF NOT EXISTS onboarding_step INTEGER NOT NULL DEFAULT 0;
 
 ALTER TABLE public.member_profiles ENABLE ROW LEVEL SECURITY;
 

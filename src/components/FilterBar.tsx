@@ -5,10 +5,10 @@ import {
   Check,
   ChevronDown,
   Globe2,
+  Layers,
   LayoutGrid,
   Search,
   SlidersHorizontal,
-  Sparkles,
   Table2,
   Tag,
   X,
@@ -110,7 +110,7 @@ export function FilterBar({
   const panelMeta: { key: FilterPanelKey; label: string; icon: typeof Tag }[] = [
     { key: 'temas', label: 'Especialidade / Tema', icon: Tag },
     { key: 'mesAno', label: 'Período (Mês/Ano)', icon: Calendar },
-    { key: 'modalidade', label: 'Modalidade', icon: Sparkles },
+    { key: 'modalidade', label: 'Modalidade', icon: Layers },
     { key: 'regiao', label: 'Local / UF / País', icon: Globe2 },
     { key: 'dataStatus', label: 'Status da Data', icon: SlidersHorizontal },
   ];
@@ -317,7 +317,7 @@ export function FilterBar({
                   ? `Modalidade: ${MODALIDADE_LABEL[filters.modalidade]}`
                   : 'Modalidade'
               }
-              icon={<Sparkles className="h-3.5 w-3.5" />}
+              icon={<Layers className="h-3.5 w-3.5" />}
               onClick={() => setOpenPanel(openPanel === 'modalidade' ? null : 'modalidade')}
             />
           )}

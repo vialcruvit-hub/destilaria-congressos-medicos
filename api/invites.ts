@@ -63,6 +63,9 @@ function generateUniqueToken(): string {
   return `DRG-${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}`;
 }
 
+const INVITE_COLUMNS =
+  'id, token, role, invited_label, invited_name, invited_institution, invited_whatsapp, created_by, used_by, used_at, expires_at, created_at';
+
 export async function GET(request: Request): Promise<Response> {
   try {
     const admin = getAdminClient();
@@ -76,7 +79,7 @@ export async function GET(request: Request): Promise<Response> {
 
     const { data, error } = await admin
       .from('invite_tokens')
-      .select('id, token, role, invited_label, created_by, used_by, used_at, expires_at, created_at')
+      .select(INVITE_COLUMNS)
       .order('created_at', { ascending: false });
 
     if (error) {
@@ -102,14 +105,35 @@ export async function POST(request: Request): Promise<Response> {
     const auth = await requireAdmin(request, admin);
     if ('errorResponse' in auth) return auth.errorResponse;
 
-    let body: { invitedLabel?: string; role?: string; expiresInDays?: number } = {};
+    let body: {
+      invitedName?: string;
+      invitedInstitution?: string;
+      invitedWhatsapp?: string;
+      invitedLabel?: string;
+      role?: string;
+      expiresInDays?: number;
+    } = {};
     try {
       body = (await request.json()) as typeof body;
     } catch {
       body = {};
     }
 
-    const invitedLabel = (body.invitedLabel ?? '').trim() || null;
+    const invitedName = (body.invitedName ?? body.invitedLabel ?? '').trim();
+    const invitedInstitution = (body.invitedInstitution ?? '').trim();
+    const invitedWhatsapp = (body.invitedWhatsapp ?? '').trim();
+    const whatsappDigits = invitedWhatsapp.replace(/\D/g, '');
+
+    if (invitedName.length < 2) {
+      return jsonResponse({ error: 'Informe o nome completo do amigo convidado.' }, 400);
+    }
+    if (invitedInstitution.length < 2) {
+      return jsonResponse({ error: 'Informe a instituição / faculdade do convidado.' }, 400);
+    }
+    if (whatsappDigits.length < 8) {
+      return jsonResponse({ error: 'Informe um WhatsApp válido com DDD.' }, 400);
+    }
+
     const role = body.role === 'admin' ? 'admin' : 'member';
     const days =
       typeof body.expiresInDays === 'number' && body.expiresInDays > 0 && body.expiresInDays <= 365
@@ -123,11 +147,14 @@ export async function POST(request: Request): Promise<Response> {
       .insert({
         token,
         role,
-        invited_label: invitedLabel,
+        invited_label: invitedName,
+        invited_name: invitedName,
+        invited_institution: invitedInstitution,
+        invited_whatsapp: invitedWhatsapp,
         created_by: auth.userId,
         expires_at: expiresAt,
       })
-      .select('id, token, role, invited_label, created_by, used_by, used_at, expires_at, created_at')
+      .select(INVITE_COLUMNS)
       .single();
 
     if (error) {

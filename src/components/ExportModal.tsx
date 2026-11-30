@@ -7,7 +7,6 @@ import {
   FileSpreadsheet,
   FileText,
   MessageCircle,
-  Sparkles,
   X,
 } from 'lucide-react';
 import type { Congresso } from '../types/congresso';
@@ -62,7 +61,7 @@ export function ExportModal({ open, onClose, items, isSelection }: ExportModalPr
   };
 
   const tabs: { id: ExportTab; label: string; icon: typeof FileText }[] = [
-    { id: 'texto', label: 'Linguagem Simples', icon: Sparkles },
+    { id: 'texto', label: 'Linguagem Simples', icon: FileText },
     { id: 'markdown', label: 'Markdown', icon: FileText },
     { id: 'csv', label: 'Planilha CSV', icon: FileSpreadsheet },
     { id: 'json', label: 'JSON', icon: FileText },

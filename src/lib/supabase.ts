@@ -16,6 +16,8 @@ import {
   getDevInvites,
   getDevProfile,
   isDevSessionActive,
+  lookupDevInvite,
+  normalizeProfile,
   removeDevCongressInterest,
   revokeDevInvite,
   saveDevCongressInterest,
@@ -36,6 +38,15 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     detectSessionInUrl: true,
   },
 });
+
+export interface InvitePreview {
+  valid: boolean;
+  token: string;
+  role: MemberRole;
+  invited_name: string | null;
+  invited_institution: string | null;
+  invited_whatsapp: string | null;
+}
 
 export async function fetchCongressos(): Promise<Congresso[]> {
   try {
@@ -67,7 +78,7 @@ export async function fetchMemberProfile(userId: string): Promise<MemberProfile 
     console.error('Erro ao buscar perfil do membro:', error);
     return null;
   }
-  return (data as MemberProfile | null) ?? null;
+  return data ? normalizeProfile(data as Partial<MemberProfile> & { user_id: string }) : null;
 }
 
 export async function upsertMemberProfile(
@@ -92,7 +103,10 @@ export async function upsertMemberProfile(
       .single();
 
     if (error) return { data: null, error: error.message };
-    return { data: data as MemberProfile, error: null };
+    return {
+      data: normalizeProfile(data as Partial<MemberProfile> & { user_id: string }),
+      error: null,
+    };
   }
 
   const { data, error } = await supabase
@@ -102,7 +116,10 @@ export async function upsertMemberProfile(
     .single();
 
   if (error) return { data: null, error: error.message };
-  return { data: data as MemberProfile, error: null };
+  return {
+    data: normalizeProfile(data as Partial<MemberProfile> & { user_id: string }),
+    error: null,
+  };
 }
 
 export async function fetchAllMemberProfiles(): Promise<MemberProfile[]> {
@@ -118,7 +135,9 @@ export async function fetchAllMemberProfiles(): Promise<MemberProfile[]> {
     console.error('Erro ao buscar membros do grupo:', error);
     return [];
   }
-  return (data as MemberProfile[]) ?? [];
+  return ((data as (Partial<MemberProfile> & { user_id: string })[]) ?? []).map((p) =>
+    normalizeProfile(p)
+  );
 }
 
 export async function fetchGroupInterests(): Promise<MemberCongressInterest[]> {
@@ -206,9 +225,57 @@ export async function batchAddCongressInterests(
   return { error: error ? error.message : null };
 }
 
+export async function lookupInviteToken(
+  token: string
+): Promise<{ invite?: InvitePreview; error?: string }> {
+  const clean = token.trim().toUpperCase();
+  if (!clean || clean.length < 8) {
+    return { error: 'Digite o código completo do token (ex.: DRG-XXXX-XXXX-XXXX).' };
+  }
+
+  try {
+    const res = await fetch(`/api/auth-register?token=${encodeURIComponent(clean)}`);
+    const data = (await res.json()) as InvitePreview & { error?: string };
+    if (res.ok && data.valid) {
+      return { invite: data };
+    }
+    const localInv = lookupDevInvite(clean);
+    if (localInv) {
+      return {
+        invite: {
+          valid: true,
+          token: localInv.token,
+          role: localInv.role,
+          invited_name: localInv.invited_name ?? localInv.invited_label,
+          invited_institution: localInv.invited_institution,
+          invited_whatsapp: localInv.invited_whatsapp,
+        },
+      };
+    }
+    return { error: data.error || 'Token inválido ou já utilizado.' };
+  } catch {
+    const localInv = lookupDevInvite(clean);
+    if (localInv) {
+      return {
+        invite: {
+          valid: true,
+          token: localInv.token,
+          role: localInv.role,
+          invited_name: localInv.invited_name ?? localInv.invited_label,
+          invited_institution: localInv.invited_institution,
+          invited_whatsapp: localInv.invited_whatsapp,
+        },
+      };
+    }
+    return { error: 'Erro de conexão ao verificar token.' };
+  }
+}
+
 export async function registerWithInviteToken(payload: {
   token: string;
-  fullName: string;
+  fullName?: string;
+  institution?: string;
+  whatsapp?: string;
   email: string;
   password: string;
 }): Promise<{ ok: boolean; role?: MemberRole; error?: string }> {
@@ -252,7 +319,13 @@ export async function listInvites(accessToken: string): Promise<{
 
 export async function createInvite(
   accessToken: string,
-  payload: { invitedLabel?: string; role?: MemberRole; expiresInDays?: number }
+  payload: {
+    invitedName: string;
+    invitedInstitution: string;
+    invitedWhatsapp: string;
+    role?: MemberRole;
+    expiresInDays?: number;
+  }
 ): Promise<{ invite?: InviteToken; error?: string }> {
   if (isDevSessionActive()) {
     return { invite: createDevInvite(payload) };

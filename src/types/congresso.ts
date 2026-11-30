@@ -22,6 +22,27 @@ export interface Congresso {
   atualizado_em: string;
 }
 
+export interface QuestionnaireData {
+  intentions: string[];
+  study_types_liked: string[];
+  study_types_disliked: string[];
+  experience_level: string | null;
+  past_experience_note: string;
+  skills_have: string[];
+  skills_want_to_learn: string[];
+  preferred_roles: string[];
+  weekly_hours: string | null;
+  pace_preferences: string[];
+  available_resources: string[];
+  resources_note: string;
+  group_pet_peeves: string[];
+  pet_peeves_note: string;
+  travel_disposition: string | null;
+  dream_topics: string;
+  radar_projects: string;
+  ideal_group_vision: string;
+}
+
 export interface MemberProfile {
   user_id: string;
   email: string;
@@ -31,11 +52,14 @@ export interface MemberProfile {
   institution: string | null;
   whatsapp: string | null;
   areas_of_interest: string[];
+  disliked_areas: string[];
   preferred_modalities: string[];
   preferred_scopes: string[];
   preferred_years: string[];
   research_goals: string[];
+  questionnaire_data: QuestionnaireData;
   notes: string | null;
+  onboarding_step: number;
   onboarding_completed: boolean;
   created_at?: string;
   updated_at?: string;
@@ -55,6 +79,9 @@ export interface InviteToken {
   token: string;
   role: MemberRole;
   invited_label: string | null;
+  invited_name: string | null;
+  invited_institution: string | null;
+  invited_whatsapp: string | null;
   created_by: string | null;
   used_by: string | null;
   used_at: string | null;
