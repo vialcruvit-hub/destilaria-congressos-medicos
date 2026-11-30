@@ -183,7 +183,7 @@ export function EntryAuthView({ initialToken = '', onAuthenticated }: EntryAuthV
   const missingInstitution = invitePreview && !invitePreview.invited_institution;
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-5 py-12">
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center px-4 py-8 sm:px-5 sm:py-12">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}

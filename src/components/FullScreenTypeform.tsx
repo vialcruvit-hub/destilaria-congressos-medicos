@@ -516,7 +516,7 @@ export function FullScreenTypeform({
   const institutionalHint = isInstitutionalEmailHint(publicationEmail);
 
   return (
-    <div className="flex min-h-[calc(100vh-65px)] flex-col">
+    <div className="flex min-h-[calc(100dvh-116px)] md:min-h-[calc(100dvh-65px)] flex-col">
       {/* Barra fina de progresso */}
       <div className="w-full bg-[#E6E0D5]">
         <motion.div
@@ -528,7 +528,7 @@ export function FullScreenTypeform({
       </div>
 
       {/* Área central em tela inteira */}
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-5 py-9 sm:px-8 sm:py-12">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-4 py-6 sm:px-8 sm:py-12">
         <AnimatePresence mode="wait" custom={direction}>
           <motion.section
             key={step}
@@ -860,12 +860,12 @@ export function FullScreenTypeform({
                           <div className="text-xs text-[#52525B]">{item.hint}</div>
                         </div>
 
-                        <div className="flex shrink-0 items-center gap-2">
+                        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:items-center">
                           <motion.button
                             whileTap={{ scale: 0.94 }}
                             type="button"
                             onClick={() => toggleStudySentiment(item.id, 'like')}
-                            className={`inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
+                            className={`inline-flex h-10 sm:h-9 items-center justify-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
                               liked
                                 ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B] shadow-[2px_2px_0px_#18181B]'
                                 : 'border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B] hover:border-[#18181B] hover:bg-white'
@@ -879,7 +879,7 @@ export function FullScreenTypeform({
                             whileTap={{ scale: 0.94 }}
                             type="button"
                             onClick={() => toggleStudySentiment(item.id, 'dislike')}
-                            className={`inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
+                            className={`inline-flex h-10 sm:h-9 items-center justify-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
                               disliked
                                 ? 'border-[#9E3F31] bg-[#FBF0EE] text-[#9E3F31] shadow-[2px_2px_0px_#9E3F31]'
                                 : 'border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B] hover:border-[#9E3F31] hover:bg-white'
@@ -985,12 +985,12 @@ export function FullScreenTypeform({
                         <span className="text-xs sm:text-sm font-semibold text-[#18181B]">
                           {skill}
                         </span>
-                        <div className="flex shrink-0 items-center gap-2">
+                        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:items-center">
                           <motion.button
                             whileTap={{ scale: 0.94 }}
                             type="button"
                             onClick={() => toggleSkillMode(skill, 'have')}
-                            className={`h-9 rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
+                            className={`h-10 sm:h-9 rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
                               has
                                 ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B] shadow-[2px_2px_0px_#18181B]'
                                 : 'border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B] hover:border-[#18181B] hover:bg-white'
@@ -1002,7 +1002,7 @@ export function FullScreenTypeform({
                             whileTap={{ scale: 0.94 }}
                             type="button"
                             onClick={() => toggleSkillMode(skill, 'want')}
-                            className={`h-9 rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
+                            className={`h-10 sm:h-9 rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
                               wants
                                 ? 'border-[#8EA82B] bg-[#EFF5D4] text-[#3F520F] shadow-[2px_2px_0px_#8EA82B]'
                                 : 'border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B] hover:border-[#8EA82B] hover:bg-white'
@@ -1474,7 +1474,7 @@ export function FullScreenTypeform({
                         scheduleSave(450, { publicationEmail: v });
                       }}
                       placeholder="seu.nome.med@gmail.com"
-                      className="w-full border-b-2 border-[#D6D0C4] bg-transparent py-3 font-display text-xl sm:text-2xl font-bold text-[#18181B] placeholder:text-[#B4ADA0] transition-colors focus:border-[#18181B] focus:outline-none"
+                      className="w-full border-b-2 border-[#D6D0C4] bg-transparent py-3 font-display text-lg sm:text-2xl font-bold text-[#18181B] placeholder:text-[#B4ADA0] transition-colors focus:border-[#18181B] focus:outline-none"
                     />
                     {institutionalHint && (
                       <p className="mt-2.5 text-xs font-semibold text-[#B45309]">
@@ -1679,7 +1679,7 @@ export function FullScreenTypeform({
 
       {/* Navegação inferior padronizada */}
       <footer className="sticky bottom-0 z-20 border-t border-[#E6E0D5] bg-[#FAF7F1]/92 backdrop-blur-md">
-        <div className="relative mx-auto flex max-w-3xl items-center justify-between gap-3 px-5 py-3.5 sm:px-8">
+        <div className="relative mx-auto flex max-w-3xl items-center justify-between gap-2.5 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:gap-3 sm:px-8 sm:py-3.5">
           <button
             type="button"
             onClick={() => goToStep(step - 1)}
@@ -1709,7 +1709,7 @@ export function FullScreenTypeform({
                   initial={{ opacity: 0, y: 8, scale: 0.97 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 8, scale: 0.97 }}
-                  className="absolute bottom-11 left-1/2 z-40 grid w-64 -translate-x-1/2 grid-cols-2 gap-1 rounded-2xl border border-[#E4E4E7] bg-white p-2 shadow-xl ring-1 ring-[#18181B]/5"
+                  className="absolute bottom-11 left-1/2 z-40 grid w-64 max-w-[calc(100vw-2rem)] -translate-x-1/2 grid-cols-2 gap-1 rounded-2xl border border-[#E4E4E7] bg-white p-2 shadow-xl ring-1 ring-[#18181B]/5"
                 >
                   {STEP_META.map((m, idx) => (
                     <button

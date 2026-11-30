@@ -10,16 +10,31 @@
 }
 
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   body {
     font-family: var(--font-sans);
     background-color: #FAF7F1;
     color: #18181B;
     background-image: radial-gradient(rgba(33, 31, 28, 0.055) 1px, transparent 1px);
     background-size: 24px 24px;
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
+  }
+}
+
+/* Evita zoom automático no iOS Safari ao focar inputs menores que 16px */
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
   }
 }
 

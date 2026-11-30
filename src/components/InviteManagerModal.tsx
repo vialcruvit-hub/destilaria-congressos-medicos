@@ -125,7 +125,7 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -139,7 +139,7 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-            className="relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[#E4E4E7] bg-white shadow-2xl"
+            className="relative z-10 flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[#E4E4E7] bg-white shadow-2xl"
           >
             <div className="flex items-start justify-between border-b border-[#E4E4E7] bg-[#FAFAFA] px-6 py-4">
               <div>

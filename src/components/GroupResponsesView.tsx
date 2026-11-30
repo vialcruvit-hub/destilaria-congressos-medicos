@@ -524,16 +524,16 @@ export function GroupResponsesView({
                     </span>
                   </div>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-[#E6E0D5] bg-[#FAF7F1] px-3 py-2 text-xs">
+                  <div className="mt-3 flex min-w-0 items-center gap-2 rounded-xl border border-[#E6E0D5] bg-[#FAF7F1] px-3 py-2 text-xs">
                     <Mail className="h-3.5 w-3.5 shrink-0 text-[#4E6115]" />
-                    <span className="truncate font-mono text-[11px] font-semibold text-[#18181B]">
+                    <span className="min-w-0 flex-1 truncate font-mono text-[11px] font-semibold text-[#18181B]">
                       {pubEmail || 'E-mail de publicações pendente'}
                     </span>
                     {pubEmail && (
                       <button
                         type="button"
                         onClick={() => copyWithFeedback(`mail-${p.user_id}`, pubEmail)}
-                        className="ml-auto inline-flex h-7 items-center gap-1 rounded-lg border border-[#D4D4D8] bg-white px-2 text-[10px] font-bold text-[#18181B] hover:border-[#18181B]"
+                        className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-[#D4D4D8] bg-white px-2 text-[10px] font-bold text-[#18181B] hover:border-[#18181B]"
                       >
                         {copiedKey === `mail-${p.user_id}` ? (
                           <Check className="h-3 w-3 text-[#3F520F]" />
@@ -626,7 +626,7 @@ export function GroupResponsesView({
 
                 return (
                   <>
-                    <div className="flex items-start justify-between gap-4 border-b border-[#E6E0D5] bg-[#FAF7F1] px-6 py-5 sm:px-8">
+                    <div className="flex items-start justify-between gap-3 border-b border-[#E6E0D5] bg-[#FAF7F1] px-4 py-4 sm:gap-4 sm:px-8 sm:py-5">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#18181B]">
@@ -685,14 +685,14 @@ export function GroupResponsesView({
                       </div>
                     </div>
 
-                    <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6 sm:px-8">
+                    <div className="flex-1 space-y-5 overflow-y-auto px-4 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))] sm:space-y-6 sm:px-8 sm:py-6">
                       <div className="grid gap-4 rounded-2xl border border-[#E6E0D5] bg-[#FAF7F1] p-4 sm:grid-cols-2">
-                        <div>
+                        <div className="min-w-0">
                           <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#71717A]">
                             E-mail oficial de publicações
                           </div>
-                          <div className="mt-1.5 flex items-center gap-2">
-                            <span className="truncate font-mono text-xs font-bold text-[#18181B]">
+                          <div className="mt-1.5 flex min-w-0 items-center gap-2">
+                            <span className="min-w-0 flex-1 truncate font-mono text-xs font-bold text-[#18181B]">
                               {pubEmail || 'Não informado'}
                             </span>
                             {pubEmail && (

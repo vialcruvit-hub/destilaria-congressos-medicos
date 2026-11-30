@@ -130,7 +130,7 @@ export function FilterBar({
                 key={l.id}
                 type="button"
                 onClick={() => onQuickLensChange(active && l.id !== 'all' ? 'all' : l.id)}
-                className={`h-9 rounded-xl border-2 px-3.5 text-xs font-bold transition-all whitespace-nowrap ${
+                className={`h-10 sm:h-9 rounded-xl border-2 px-3.5 text-xs font-bold transition-all whitespace-nowrap ${
                   active
                     ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B] shadow-[2px_2px_0px_#18181B]'
                     : 'border-[#E4E4E7] bg-white text-[#52525B] hover:border-[#18181B] hover:text-[#18181B]'
@@ -327,7 +327,7 @@ function FilterTriggerButton({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-bold transition-all whitespace-nowrap ${
+      className={`inline-flex h-10 sm:h-9 items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-bold transition-all whitespace-nowrap ${
         active
           ? 'border-[#18181B] bg-[#F4F8E4] text-[#18181B]'
           : hasValue

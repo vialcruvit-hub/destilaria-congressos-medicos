@@ -590,7 +590,7 @@ export function App() {
                       key={item.id}
                       type="button"
                       onClick={() => setActiveView(item.id)}
-                      className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition-colors ${
+                      className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors ${
                         active
                           ? 'bg-white text-[#18181B] shadow-xs ring-1 ring-[#18181B]/8'
                           : 'text-[#52525B]'
@@ -720,37 +720,39 @@ export function App() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 40, scale: 0.95 }}
                     transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-                    className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-2xl border-2 border-[#18181B] bg-white px-4 py-2.5 text-[#18181B] shadow-[4px_4px_0px_#18181B]"
+                    className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-2.5 rounded-2xl border-2 border-[#18181B] bg-white px-3.5 py-2.5 text-[#18181B] shadow-[4px_4px_0px_#18181B] sm:w-auto sm:justify-start sm:gap-3 sm:px-4"
                   >
                     <div className="flex items-center gap-2 text-xs sm:text-sm font-bold whitespace-nowrap">
-                      <CheckCircle2 className="h-4 w-4 text-[#4E6115]" />
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#4E6115]" />
                       <span className="tabular-nums">
                         {selectedItems.length}{' '}
                         {selectedItems.length === 1 ? 'selecionado' : 'selecionados'}
                       </span>
                     </div>
 
-                    <div className="h-4 w-px bg-[#E4E4E7]" />
+                    <div className="hidden h-4 w-px bg-[#E4E4E7] sm:block" />
 
-                    <motion.button
-                      whileTap={{ scale: 0.96 }}
-                      type="button"
-                      onClick={() => setExportOpen(true)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border-2 border-[#18181B] bg-[#B7CC49] px-3.5 text-xs font-extrabold text-[#18181B] hover:bg-[#A5BC35] whitespace-nowrap"
-                    >
-                      <FileText className="h-3.5 w-3.5" />
-                      <span>Exportar seleção</span>
-                    </motion.button>
+                    <div className="flex items-center gap-2">
+                      <motion.button
+                        whileTap={{ scale: 0.96 }}
+                        type="button"
+                        onClick={() => setExportOpen(true)}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border-2 border-[#18181B] bg-[#B7CC49] px-3.5 text-xs font-extrabold text-[#18181B] hover:bg-[#A5BC35] whitespace-nowrap"
+                      >
+                        <FileText className="h-3.5 w-3.5" />
+                        <span>Exportar</span>
+                      </motion.button>
 
-                    <button
-                      type="button"
-                      onClick={() => setSelectedSlugs(new Set())}
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#D4D4D8] bg-[#F4F4F5] text-[#52525B] transition-colors hover:border-[#18181B] hover:bg-[#E4E4E7] hover:text-[#18181B]"
-                      title="Limpar seleção"
-                      aria-label="Limpar seleção"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSlugs(new Set())}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#D4D4D8] bg-[#F4F4F5] text-[#52525B] transition-colors hover:border-[#18181B] hover:bg-[#E4E4E7] hover:text-[#18181B]"
+                        title="Limpar seleção"
+                        aria-label="Limpar seleção"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -808,7 +810,7 @@ export function App() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 16, scale: 0.95 }}
                 transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-                className="fixed bottom-20 right-5 z-50 rounded-2xl border-2 border-[#18181B] bg-[#B7CC49] px-4 py-2 text-xs font-bold text-[#18181B] shadow-[4px_4px_0px_#18181B]"
+                className="fixed bottom-[max(5rem,calc(env(safe-area-inset-bottom)+4.5rem))] left-4 right-4 z-50 rounded-2xl border-2 border-[#18181B] bg-[#B7CC49] px-4 py-2.5 text-center text-xs font-bold text-[#18181B] shadow-[4px_4px_0px_#18181B] sm:bottom-20 sm:left-auto sm:right-5 sm:text-left"
               >
                 {toast}
               </motion.div>

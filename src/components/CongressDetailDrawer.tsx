@@ -332,7 +332,7 @@ export function CongressDetailDrawer({
               </div>
             </div>
 
-            <div className="border-t border-[#E4E4E7] bg-white p-4">
+            <div className="border-t border-[#E4E4E7] bg-white px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-4">
               <motion.button
                 whileTap={{ scale: 0.97 }}
                 type="button"
