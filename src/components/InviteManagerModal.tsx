@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { InviteToken, MemberRole } from '../types/congresso';
 import { createInvite, listInvites, revokeInvite } from '../lib/supabase';
+import { isDevSessionActive } from '../lib/devAuth';
 
 interface InviteManagerModalProps {
   open: boolean;
@@ -28,6 +29,7 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
   const [role, setRole] = useState<MemberRole>('member');
   const [error, setError] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const devMode = isDevSessionActive();
 
   const load = useCallback(async () => {
     if (!accessToken) return;
@@ -217,6 +219,15 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
                 </motion.button>
               </div>
             </form>
+
+            {devMode && (
+              <div className="mx-6 mt-4 rounded-xl border border-[#CFE08E] bg-[#F4F8E4] px-3.5 py-2.5 text-xs leading-relaxed text-[#3F520F]">
+                <strong>Modo de teste local:</strong> os tokens gerados aqui funcionam neste
+                navegador para testar o fluxo completo (criar conta → preencher formulário). Para
+                convites entre dispositivos, aplique o <code>supabase_schema.sql</code> no Supabase
+                e acesse com o token fundador <code>CRG-ADMIN-7F4K-9M2Q</code>.
+              </div>
+            )}
 
             {error && (
               <div className="mx-6 mt-4 rounded-xl border border-[#E2B5AC] bg-[#FBF0EE] px-3.5 py-2.5 text-xs font-medium text-[#9E3F31]">

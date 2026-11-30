@@ -48,6 +48,15 @@ export async function GET(request: Request): Promise<Response> {
 
     if (tokenErr) {
       console.error('auth-register GET: error querying invite_tokens', tokenErr);
+      if (tokenErr.code === 'PGRST205' || tokenErr.message?.includes('Could not find the table')) {
+        return jsonResponse(
+          {
+            error:
+              'Banco de dados ainda não inicializado no Supabase. Execute o arquivo supabase_schema.sql no SQL Editor do projeto.',
+          },
+          503
+        );
+      }
       return jsonResponse({ error: 'Erro ao validar token no banco de dados.' }, 500);
     }
 
@@ -123,6 +132,15 @@ export async function POST(request: Request): Promise<Response> {
 
     if (tokenErr) {
       console.error('auth-register: error querying invite_tokens', tokenErr);
+      if (tokenErr.code === 'PGRST205' || tokenErr.message?.includes('Could not find the table')) {
+        return jsonResponse(
+          {
+            error:
+              'Banco de dados ainda não inicializado no Supabase. Execute o arquivo supabase_schema.sql no SQL Editor do projeto.',
+          },
+          503
+        );
+      }
       return jsonResponse({ error: 'Erro ao validar token no banco de dados.' }, 500);
     }
 

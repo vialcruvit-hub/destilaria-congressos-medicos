@@ -18,6 +18,7 @@ import {
   isDevSessionActive,
   lookupDevInvite,
   normalizeProfile,
+  registerDevWithInviteToken,
   removeDevCongressInterest,
   revokeDevInvite,
   saveDevCongressInterest,
@@ -278,7 +279,13 @@ export async function registerWithInviteToken(payload: {
   whatsapp?: string;
   email: string;
   password: string;
-}): Promise<{ ok: boolean; role?: MemberRole; error?: string }> {
+}): Promise<{ ok: boolean; role?: MemberRole; isDevAccount?: boolean; error?: string }> {
+  const localInv = lookupDevInvite(payload.token);
+  if (localInv) {
+    const devRes = registerDevWithInviteToken(payload);
+    return { ...devRes, isDevAccount: devRes.ok };
+  }
+
   try {
     const res = await fetch('/api/auth-register', {
       method: 'POST',
@@ -289,7 +296,7 @@ export async function registerWithInviteToken(payload: {
     if (!res.ok) {
       return { ok: false, error: data.error || 'Não foi possível criar a conta.' };
     }
-    return { ok: true, role: data.role };
+    return { ok: true, role: data.role, isDevAccount: false };
   } catch {
     return {
       ok: false,

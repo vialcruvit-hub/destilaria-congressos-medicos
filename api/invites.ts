@@ -40,6 +40,17 @@ async function requireAdmin(
 
   if (profErr) {
     console.error('invites: profile lookup failed', profErr);
+    if (profErr.code === 'PGRST205' || profErr.message?.includes('Could not find the table')) {
+      return {
+        errorResponse: jsonResponse(
+          {
+            error:
+              'Banco de dados ainda não inicializado no Supabase. Execute o arquivo supabase_schema.sql no SQL Editor do projeto.',
+          },
+          503
+        ),
+      };
+    }
     return { errorResponse: jsonResponse({ error: 'Erro ao verificar permissões.' }, 500) };
   }
 

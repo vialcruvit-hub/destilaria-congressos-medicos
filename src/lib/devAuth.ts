@@ -20,6 +20,13 @@ const KEY_SESSION = 'drg_dev_session';
 const KEY_PROFILES = 'crg_dev_profiles';
 const KEY_INTERESTS = 'crg_dev_interests';
 const KEY_INVITES = 'crg_dev_invites';
+const KEY_ACCOUNTS = 'crg_dev_accounts';
+
+interface DevAccountCredential {
+  user_id: string;
+  email: string;
+  password: string;
+}
 
 export interface AppSession {
   user: {
@@ -124,12 +131,34 @@ export function getDevSession(): AppSession | null {
   }
 }
 
+function getDevAccounts(): DevAccountCredential[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    return JSON.parse(window.localStorage.getItem(KEY_ACCOUNTS) || '[]') as DevAccountCredential[];
+  } catch {
+    return [];
+  }
+}
+
 export function signInDevAccount(email: string, password: string): boolean {
   const normEmail = email.trim().toLowerCase();
   if (normEmail === DEV_TEST_EMAIL && password === DEV_TEST_PASSWORD) {
     ensureSeeded();
     const session: AppSession = {
       user: { id: DEV_USER_ID, email: DEV_TEST_EMAIL },
+      access_token: 'dev-local-token',
+    };
+    window.localStorage.setItem(KEY_SESSION, JSON.stringify(session));
+    return true;
+  }
+
+  const matched = getDevAccounts().find(
+    (acc) => acc.email.toLowerCase() === normEmail && acc.password === password
+  );
+  if (matched) {
+    ensureSeeded();
+    const session: AppSession = {
+      user: { id: matched.user_id, email: matched.email },
       access_token: 'dev-local-token',
     };
     window.localStorage.setItem(KEY_SESSION, JSON.stringify(session));
@@ -168,7 +197,7 @@ export function saveDevProfile(
   const existing = idx >= 0 ? all[idx] : null;
   const saved: MemberProfile = normalizeProfile({
     ...profile,
-    role: existing?.role ?? 'admin',
+    role: existing?.role ?? (profile.user_id === DEV_USER_ID ? 'admin' : 'member'),
     created_at: existing?.created_at ?? now,
     updated_at: now,
   });
@@ -296,4 +325,89 @@ export function revokeDevInvite(id: string): boolean {
   if (next.length === all.length) return false;
   window.localStorage.setItem(KEY_INVITES, JSON.stringify(next));
   return true;
+}
+
+export function registerDevWithInviteToken(payload: {
+  token: string;
+  fullName?: string;
+  institution?: string;
+  email: string;
+  password: string;
+}): { ok: boolean; role?: MemberRole; error?: string } {
+  ensureSeeded();
+  const normEmail = payload.email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normEmail)) {
+    return { ok: false, error: 'Informe um endereço de e-mail válido.' };
+  }
+  if (payload.password.length < 8) {
+    return { ok: false, error: 'A senha deve ter pelo menos 8 caracteres.' };
+  }
+
+  const invites = getDevInvites();
+  const invIdx = invites.findIndex((i) => i.token.toUpperCase() === payload.token.trim().toUpperCase());
+  if (invIdx < 0) {
+    return { ok: false, error: 'Token de convite inválido.' };
+  }
+  const inv = invites[invIdx];
+  if (inv.used_at) {
+    return { ok: false, error: 'Este token de convite já foi utilizado.' };
+  }
+  if (inv.expires_at && new Date(inv.expires_at).getTime() <= Date.now()) {
+    return { ok: false, error: 'Este token de convite expirou.' };
+  }
+
+  const accounts = getDevAccounts();
+  if (normEmail === DEV_TEST_EMAIL || accounts.some((a) => a.email.toLowerCase() === normEmail)) {
+    return { ok: false, error: 'Já existe uma conta cadastrada com este e-mail.' };
+  }
+
+  const fullName = (inv.invited_name || payload.fullName || inv.invited_label || '').trim();
+  const institution = (inv.invited_institution || payload.institution || '').trim() || null;
+  if (fullName.length < 2) {
+    return { ok: false, error: 'Informe seu nome completo.' };
+  }
+
+  const userId =
+    typeof window !== 'undefined' && window.crypto?.randomUUID
+      ? window.crypto.randomUUID()
+      : `dev-user-${Date.now()}`;
+  const nowIso = new Date().toISOString();
+
+  // Consome token
+  invites[invIdx] = { ...inv, used_by: userId, used_at: nowIso };
+  window.localStorage.setItem(KEY_INVITES, JSON.stringify(invites));
+
+  // Salva credencial local
+  accounts.push({ user_id: userId, email: normEmail, password: payload.password });
+  window.localStorage.setItem(KEY_ACCOUNTS, JSON.stringify(accounts));
+
+  // Cria perfil inicial
+  const profiles = getDevAllProfiles();
+  profiles.unshift(
+    normalizeProfile({
+      user_id: userId,
+      email: normEmail,
+      publication_email: null,
+      full_name: fullName,
+      institution,
+      whatsapp: null,
+      role: inv.role,
+      disliked_areas: [],
+      questionnaire_data: { ...EMPTY_QUESTIONNAIRE_DATA },
+      onboarding_step: 0,
+      onboarding_completed: false,
+      created_at: nowIso,
+      updated_at: nowIso,
+    })
+  );
+  window.localStorage.setItem(KEY_PROFILES, JSON.stringify(profiles));
+
+  // Inicia sessão automaticamente
+  const session: AppSession = {
+    user: { id: userId, email: normEmail },
+    access_token: 'dev-local-token',
+  };
+  window.localStorage.setItem(KEY_SESSION, JSON.stringify(session));
+
+  return { ok: true, role: inv.role };
 }
