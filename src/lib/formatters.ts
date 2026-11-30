@@ -73,7 +73,7 @@ export const DATA_STATUS_LABEL: Record<DataStatus, string> = {
 };
 
 export const INTEREST_LEVEL_LABEL: Record<InterestLevel, string> = {
-  escrever_artigo: 'Escrever artigo em grupo',
+  escrever_artigo: 'Escrever artigo em célula',
   prioritario: 'Prioritário',
   interessado: 'Interessado',
 };
@@ -90,41 +90,9 @@ export function buildGoogleSearchUrl(c: Congresso): string {
   return `https://www.google.com/search?q=${encodeURIComponent(query)}`;
 }
 
-export function buildWhatsAppShareUrl(c: Congresso, extraNote?: string): string {
-  const data = formatDateRange(c);
-  const obs = c.data_observacao ? ` (${c.data_observacao})` : '';
-  const tema = c.temas.length > 0 ? c.temas.join(', ') : c.tema_principal;
-  const googleUrl = buildGoogleSearchUrl(c);
-
-  const lines = [
-    `*Destilaria Research Group — Sugestão de Congresso*`,
-    ``,
-    `*${c.nome}*`,
-    `Quando: ${data}${obs}`,
-    `Local: ${c.local_formatado} (${MODALIDADE_LABEL[c.modalidade]})`,
-    `Tema: ${tema}`,
-  ];
-  if (extraNote?.trim()) {
-    lines.push(`Ideia / foco de artigo: ${extraNote.trim()}`);
-  }
-  lines.push(`Pesquisa rápida: ${googleUrl}`);
-  lines.push(``, `Alguém tem interesse em montar grupo para submeter trabalho?`);
-
-  return `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
-}
-
-export function buildWhatsAppBulkShareUrl(items: Congresso[]): string {
-  const text = exportPlainLanguageText(items);
-  const trimmed =
-    text.length > 1800
-      ? text.slice(0, 1750) + '\n\n(...lista resumida — veja todos na plataforma)'
-      : text;
-  return `https://wa.me/?text=${encodeURIComponent(trimmed)}`;
-}
-
 export function exportPlainLanguageText(
   items: Congresso[],
-  titulo = 'Seleção de Congressos Médicos — Destilaria Research Group'
+  titulo = 'Seleção de Congressos Médicos — Cachaça Research Group'
 ): string {
   if (items.length === 0) return 'Nenhum congresso selecionado.';
 
@@ -160,13 +128,13 @@ export function exportPlainLanguageText(
     }
   }
 
-  lines.push('Organizado pelo Destilaria Research Group');
+  lines.push('Organizado pelo Cachaça Research Group');
   return lines.join('\n').trim();
 }
 
 export function exportMarkdown(items: Congresso[]): string {
   const header = [
-    '# Seleção de Congressos Médicos — Destilaria Research Group',
+    '# Seleção de Congressos Médicos — Cachaça Research Group',
     '',
     `Total de eventos: **${items.length}**`,
     '',

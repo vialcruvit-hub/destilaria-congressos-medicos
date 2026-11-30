@@ -6,7 +6,6 @@ import {
   Bookmark,
   Calendar,
   Check,
-  ChevronRight,
   ExternalLink,
   MapPin,
   Minus,
@@ -117,9 +116,9 @@ export function CongressTable({
                       {c.tema_principal}
                     </span>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1.5">
                       <motion.button
-                        whileTap={{ scale: 0.9 }}
+                        whileTap={{ scale: 0.92 }}
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -127,17 +126,26 @@ export function CongressTable({
                         }}
                         title={
                           interested
-                            ? 'Remover interesse para artigo'
+                            ? 'Remover interesse neste congresso'
                             : 'Marcar interesse para escrever artigo'
                         }
-                        className={`inline-flex items-center gap-1 rounded-xl px-2 py-1 text-xs font-bold transition-colors ${
+                        className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-bold transition-colors ${
                           interested
-                            ? 'bg-[#B7CC49]/40 text-[#211F1C]'
-                            : 'text-[#6B655B] hover:bg-[#F2F6DF] hover:text-[#211F1C]'
+                            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C]'
+                            : 'border-[#DCD3C4] bg-[#FAF7F1] text-[#5C554C] hover:border-[#211F1C] hover:text-[#211F1C]'
                         }`}
                       >
-                        <Bookmark className={`h-3.5 w-3.5 ${interested ? 'fill-[#B7CC49]' : ''}`} />
-                        {groupCount > 0 && <span className="tabular-nums">{groupCount}</span>}
+                        {interested ? (
+                          <Check className="h-3 w-3 stroke-[3]" />
+                        ) : (
+                          <Bookmark className="h-3 w-3" />
+                        )}
+                        <span>{interested ? 'Marcado' : 'Marcar'}</span>
+                        {groupCount > 0 && (
+                          <span className="ml-0.5 rounded-full bg-white/80 px-1.5 text-[10px] tabular-nums text-[#211F1C]">
+                            {groupCount}
+                          </span>
+                        )}
                       </motion.button>
 
                       <button
@@ -233,7 +241,7 @@ export function CongressTable({
                 onClick={() => onSort('tema')}
                 className="min-w-[200px]"
               />
-              <th className="w-24 px-3 py-3.5 text-right">Ações</th>
+              <th className="w-44 px-4 py-3.5 text-right">Ações</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#EFE8DA]">
@@ -309,49 +317,46 @@ export function CongressTable({
                     )}
                   </td>
 
-                  {/* Ações limpas na linha, sem boxes em repouso */}
+                  {/* Fluxo direto de marcação e pesquisa, sem botão de ficha */}
                   <td
-                    className="px-3 py-3.5 align-top text-right"
+                    className="px-4 py-3.5 align-top text-right"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <div className="inline-flex items-center justify-end gap-0.5">
+                    <div className="inline-flex items-center justify-end gap-1.5">
                       <motion.button
-                        whileTap={{ scale: 0.88 }}
+                        whileTap={{ scale: 0.94 }}
                         type="button"
                         onClick={() => onToggleInterest(c)}
                         title={
                           interested
-                            ? 'Remover interesse para artigo'
-                            : 'Marcar interesse para escrever artigo'
+                            ? 'Remover interesse neste congresso'
+                            : 'Marcar interesse para submissão em célula'
                         }
-                        className={`rounded-xl p-1.5 transition-colors ${
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
                           interested
-                            ? 'bg-[#B7CC49]/45 text-[#211F1C]'
-                            : 'text-[#8E8679] hover:bg-[#F2F6DF] hover:text-[#211F1C]'
+                            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[1.5px_1.5px_0px_#211F1C]'
+                            : 'border-[#DCD3C4] bg-[#FAF7F1] text-[#3F3B35] hover:border-[#211F1C] hover:bg-white'
                         }`}
                       >
-                        <Bookmark className={`h-4 w-4 ${interested ? 'fill-[#B7CC49]' : ''}`} />
+                        {interested ? (
+                          <Check className="h-3.5 w-3.5 stroke-[3]" />
+                        ) : (
+                          <Bookmark className="h-3.5 w-3.5" />
+                        )}
+                        <span>{interested ? 'Marcado' : 'Marcar'}</span>
                       </motion.button>
 
                       <motion.a
-                        whileTap={{ scale: 0.88 }}
+                        whileTap={{ scale: 0.94 }}
                         href={buildGoogleSearchUrl(c)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        title="Pesquisar informações no Google"
-                        className="rounded-xl p-1.5 text-[#8E8679] transition-colors hover:bg-[#FDF4E3] hover:text-[#211F1C]"
+                        title="Pesquisar informações oficiais no Google"
+                        className="inline-flex items-center gap-1 rounded-xl border border-[#DCD3C4] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#5C554C] transition-colors hover:border-[#211F1C] hover:bg-[#FDF4E3] hover:text-[#211F1C]"
                       >
-                        <ExternalLink className="h-4 w-4" />
+                        <span>Google</span>
+                        <ExternalLink className="h-3.5 w-3.5" />
                       </motion.a>
-
-                      <button
-                        type="button"
-                        onClick={() => onOpenDetail(c)}
-                        aria-label={`Ver detalhes de ${c.nome}`}
-                        className="rounded-xl p-1.5 text-[#8E8679] hover:text-[#211F1C]"
-                      >
-                        <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                      </button>
                     </div>
                   </td>
                 </motion.tr>

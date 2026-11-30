@@ -23,6 +23,7 @@ export interface Congresso {
 }
 
 export interface QuestionnaireData {
+  orcid: string;
   intentions: string[];
   study_types_liked: string[];
   study_types_disliked: string[];
@@ -46,6 +47,7 @@ export interface QuestionnaireData {
 export interface MemberProfile {
   user_id: string;
   email: string;
+  publication_email: string | null;
   full_name: string;
   role: MemberRole;
   academic_stage: string | null;
@@ -63,6 +65,22 @@ export interface MemberProfile {
   onboarding_completed: boolean;
   created_at?: string;
   updated_at?: string;
+}
+
+export type FeedPostCategory = 'proposta' | 'chamada' | 'congresso';
+
+export interface GroupFeedPost {
+  id: string;
+  user_id: string;
+  author_name: string;
+  author_institution: string | null;
+  author_email: string | null;
+  category: FeedPostCategory;
+  title: string;
+  body: string;
+  area: string;
+  congress_slug?: string | null;
+  created_at: string;
 }
 
 export interface MemberCongressInterest {

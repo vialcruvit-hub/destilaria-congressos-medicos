@@ -5,14 +5,13 @@ import {
   Copy,
   KeyRound,
   Link2,
-  MessageCircle,
+  Mail,
   Plus,
   Trash2,
   X,
 } from 'lucide-react';
 import type { InviteToken, MemberRole } from '../types/congresso';
 import { createInvite, listInvites, revokeInvite } from '../lib/supabase';
-import { normalizeWhatsAppDigits } from '../data/questionnaireOptions';
 
 interface InviteManagerModalProps {
   open: boolean;
@@ -26,7 +25,6 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
   const [creating, setCreating] = useState(false);
   const [invitedName, setInvitedName] = useState('');
   const [invitedInstitution, setInvitedInstitution] = useState('');
-  const [invitedWhatsapp, setInvitedWhatsapp] = useState('');
   const [role, setRole] = useState<MemberRole>('member');
   const [error, setError] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -51,15 +49,11 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
     e.preventDefault();
     if (!accessToken) return;
     if (invitedName.trim().length < 2) {
-      setError('Informe o nome completo do amigo convidado.');
+      setError('Informe o nome completo do pesquisador convidado.');
       return;
     }
     if (invitedInstitution.trim().length < 2) {
-      setError('Informe a instituição / faculdade.');
-      return;
-    }
-    if (invitedWhatsapp.replace(/\D/g, '').length < 8) {
-      setError('Informe um número de WhatsApp com DDD.');
+      setError('Informe a instituição de vínculo.');
       return;
     }
 
@@ -68,7 +62,6 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
     const res = await createInvite(accessToken, {
       invitedName: invitedName.trim(),
       invitedInstitution: invitedInstitution.trim(),
-      invitedWhatsapp: invitedWhatsapp.trim(),
       role,
       expiresInDays: 30,
     });
@@ -79,7 +72,6 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
     }
     setInvitedName('');
     setInvitedInstitution('');
-    setInvitedWhatsapp('');
     if (res.invite) {
       setInvites((prev) => [res.invite!, ...prev]);
     }
@@ -103,24 +95,19 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
 
   const buildDirectInviteLink = (token: string) => `${window.location.origin}/?token=${token}`;
 
-  const buildWhatsAppInviteUrl = (inv: InviteToken) => {
-    const firstName = (inv.invited_name || inv.invited_label || 'amigo(a)').trim().split(/\s+/)[0];
-    const directUrl = buildDirectInviteLink(inv.token);
-    const msg = [
-      `Oi, ${firstName}! Segue seu convite para o formulário inicial do *Destilaria Research Group*:`,
+  const buildFormalInviteText = (inv: InviteToken) => {
+    const name = inv.invited_name || inv.invited_label || 'Pesquisador(a)';
+    const link = buildDirectInviteLink(inv.token);
+    return [
+      `Prezado(a) ${name},`,
       ``,
-      `Link direto (já vem com seu nome, instituição e WhatsApp preenchidos):`,
-      directUrl,
+      `Segue seu convite nominal para ingressar na plataforma científica do Cachaça Research Group:`,
       ``,
-      `Ou cole o código: *${inv.token}*`,
-      `Leva uns 3 minutinhos e já salva automático o que você curte, o que prefere evitar e suas ideias de pesquisa.`,
+      `Link direto de acesso: ${link}`,
+      `Token único: ${inv.token}`,
+      ``,
+      `Ao acessar, seus dados nominais estarão pré-preenchidos para definição de senha e conclusão do mapeamento metodológico.`,
     ].join('\n');
-
-    const digits = normalizeWhatsAppDigits(inv.invited_whatsapp);
-    if (digits) {
-      return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
-    }
-    return `https://wa.me/?text=${encodeURIComponent(msg)}`;
   };
 
   const getStatus = (inv: InviteToken): { label: string; style: string } => {
@@ -156,10 +143,10 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
               <div>
                 <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#5A6D1F]">
                   <KeyRound className="h-3.5 w-3.5" />
-                  <span>Convites Nominais</span>
+                  <span>Governança de Admissão</span>
                 </div>
                 <h2 className="mt-1 font-display text-xl font-extrabold text-[#211F1C]">
-                  Gerar token com dados do convidado
+                  Gerar tokens nominais de convite
                 </h2>
               </div>
               <button
@@ -174,9 +161,9 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
 
             <form
               onSubmit={handleGenerate}
-              className="grid gap-3 border-b border-[#E4DDD0] bg-white px-6 py-4 sm:grid-cols-2"
+              className="grid gap-3 border-b border-[#E4DDD0] bg-white px-6 py-4 sm:grid-cols-12 sm:items-end"
             >
-              <div>
+              <div className="sm:col-span-5">
                 <label className="mb-1 block text-xs font-bold text-[#211F1C]">
                   Nome completo *
                 </label>
@@ -190,55 +177,43 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
                 />
               </div>
 
-              <div>
+              <div className="sm:col-span-4">
                 <label className="mb-1 block text-xs font-bold text-[#211F1C]">
-                  Instituição / Faculdade *
+                  Instituição de vínculo *
                 </label>
                 <input
                   type="text"
                   required
                   value={invitedInstitution}
                   onChange={(e) => setInvitedInstitution(e.target.value)}
-                  placeholder="Ex.: FMUSP / UNIFESP / HC"
+                  placeholder="Ex.: FMUSP / UNIFESP"
                   className="w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 py-2 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:bg-white focus:outline-none"
                 />
               </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-bold text-[#211F1C]">
-                  WhatsApp com DDD *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={invitedWhatsapp}
-                  onChange={(e) => setInvitedWhatsapp(e.target.value)}
-                  placeholder="(11) 99999-9999"
-                  className="w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 py-2 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              <div className="flex items-end gap-2">
+              <div className="sm:col-span-3 flex items-end gap-2">
                 <div className="flex-1">
                   <label className="mb-1 block text-xs font-bold text-[#211F1C]">Perfil</label>
                   <select
                     value={role}
                     onChange={(e) => setRole(e.target.value as MemberRole)}
-                    className="w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 py-2 text-sm text-[#211F1C] focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-2.5 py-2 text-xs font-bold text-[#211F1C] focus:border-[#211F1C] focus:bg-white focus:outline-none"
                   >
                     <option value="member">Membro</option>
                     <option value="admin">Admin</option>
                   </select>
                 </div>
+              </div>
 
+              <div className="sm:col-span-12 flex justify-end">
                 <motion.button
                   whileTap={{ scale: 0.96 }}
                   type="submit"
                   disabled={creating}
-                  className="inline-flex h-[40px] items-center justify-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#211F1C] shadow-[2px_2px_0px_#211F1C] hover:bg-[#A6BD36] disabled:opacity-60"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] px-4 py-2 text-xs font-extrabold text-[#211F1C] shadow-[2px_2px_0px_#211F1C] hover:bg-[#A6BD36] disabled:opacity-60"
                 >
                   <Plus className="h-4 w-4" />
-                  <span>{creating ? 'Gerando...' : 'Gerar token'}</span>
+                  <span>{creating ? 'Gerando...' : 'Gerar token nominal'}</span>
                 </motion.button>
               </div>
             </form>
@@ -286,9 +261,7 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
                             )}
                           </div>
                           <div className="mt-0.5 text-xs text-[#6B655B]">
-                            {[inv.invited_institution, inv.invited_whatsapp]
-                              .filter(Boolean)
-                              .join(' · ') || 'Sem instituição/WhatsApp'}
+                            {inv.invited_institution || 'Instituição não informada'}
                           </div>
                           <code className="mt-1 inline-block font-mono text-[11px] font-bold text-[#5A6D1F]">
                             {inv.token}
@@ -303,14 +276,32 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
                                 copyText(`link-${inv.id}`, buildDirectInviteLink(inv.token))
                               }
                               className="inline-flex items-center gap-1 rounded-xl border border-[#DCD3C4] bg-[#FAF7F1] px-2.5 py-1.5 text-xs font-semibold text-[#211F1C] hover:border-[#211F1C]"
-                              title="Copiar link com ?token="
+                              title="Copiar link direto com ?token="
                             >
                               {copiedKey === `link-${inv.id}` ? (
                                 <Check className="h-3.5 w-3.5 text-[#5A6D1F]" />
                               ) : (
                                 <Link2 className="h-3.5 w-3.5" />
                               )}
-                              <span>{copiedKey === `link-${inv.id}` ? 'Link copiado' : 'Link'}</span>
+                              <span>{copiedKey === `link-${inv.id}` ? 'Copiado' : 'Link'}</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                copyText(`invite-${inv.id}`, buildFormalInviteText(inv))
+                              }
+                              className="inline-flex items-center gap-1 rounded-xl border border-[#211F1C] bg-[#F2F6DF] px-2.5 py-1.5 text-xs font-bold text-[#211F1C] hover:bg-[#E4EEB8]"
+                              title="Copiar mensagem formal de convite"
+                            >
+                              {copiedKey === `invite-${inv.id}` ? (
+                                <Check className="h-3.5 w-3.5 text-[#5A6D1F]" />
+                              ) : (
+                                <Mail className="h-3.5 w-3.5" />
+                              )}
+                              <span>
+                                {copiedKey === `invite-${inv.id}` ? 'Copiado' : 'Convite'}
+                              </span>
                             </button>
 
                             <button
@@ -325,17 +316,6 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
                               )}
                               <span>{copiedKey === `code-${inv.id}` ? 'Copiado' : 'Código'}</span>
                             </button>
-
-                            <a
-                              href={buildWhatsAppInviteUrl(inv)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 rounded-xl border border-[#211F1C] bg-[#F2F6DF] px-2.5 py-1.5 text-xs font-bold text-[#211F1C] hover:bg-[#E4EEB8]"
-                              title="Enviar convite direto no WhatsApp"
-                            >
-                              <MessageCircle className="h-3.5 w-3.5" />
-                              <span>WhatsApp</span>
-                            </a>
 
                             <button
                               type="button"

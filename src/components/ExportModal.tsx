@@ -6,12 +6,10 @@ import {
   Download,
   FileSpreadsheet,
   FileText,
-  MessageCircle,
   X,
 } from 'lucide-react';
 import type { Congresso } from '../types/congresso';
 import {
-  buildWhatsAppBulkShareUrl,
   exportCsv,
   exportMarkdown,
   exportPlainLanguageText,
@@ -55,7 +53,7 @@ export function ExportModal({ open, onClose, items, isSelection }: ExportModalPr
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `destilaria-congressos-${items.length}.${ext}`;
+    a.download = `cachaca-research-congressos-${items.length}.${ext}`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -95,7 +93,7 @@ export function ExportModal({ open, onClose, items, isSelection }: ExportModalPr
                   Exportar {items.length} {items.length === 1 ? 'congresso' : 'congressos'}
                 </h2>
                 <p className="text-xs text-[#6B655B]">
-                  Pronto para enviar no grupo do WhatsApp, e-mail ou abrir em planilhas.
+                  Pronto para compartilhar por e-mail, atas de reunião ou abrir em planilhas.
                 </p>
               </div>
               <button
@@ -138,21 +136,10 @@ export function ExportModal({ open, onClose, items, isSelection }: ExportModalPr
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#211F1C] bg-white px-5 py-3.5">
               <span className="text-xs text-[#6B655B]">
-                Destilaria Research Group ·{' '}
+                Cachaça Research Group ·{' '}
                 <strong className="text-[#211F1C]">{tab.toUpperCase()}</strong>
               </span>
               <div className="flex flex-wrap items-center gap-2">
-                <motion.a
-                  whileTap={{ scale: 0.96 }}
-                  href={buildWhatsAppBulkShareUrl(items)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] px-3.5 py-2 text-xs font-bold text-[#211F1C] shadow-[2px_2px_0px_#211F1C] hover:bg-[#A6BD36]"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  <span>WhatsApp</span>
-                </motion.a>
-
                 <motion.button
                   whileTap={{ scale: 0.96 }}
                   type="button"

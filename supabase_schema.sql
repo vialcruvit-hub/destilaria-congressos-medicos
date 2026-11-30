@@ -2699,7 +2699,7 @@ ALTER TABLE public.invite_tokens ENABLE ROW LEVEL SECURITY;
 
 -- Token fundador inicial (uso único, sem expiração, cria o primeiro administrador)
 INSERT INTO public.invite_tokens (token, role, invited_label, invited_name, invited_institution, expires_at)
-VALUES ('DRG-ADMIN-7F4K-9M2Q', 'admin', 'Token fundador inicial (uso único)', 'Coordenação Destilaria', 'Destilaria Research Group', NULL)
+VALUES ('CRG-ADMIN-7F4K-9M2Q', 'admin', 'Token fundador inicial (uso único)', 'Coordenação Científica', 'Cachaça Research Group', NULL)
 ON CONFLICT (token) DO UPDATE SET
     invited_name = COALESCE(public.invite_tokens.invited_name, EXCLUDED.invited_name),
     invited_institution = COALESCE(public.invite_tokens.invited_institution, EXCLUDED.invited_institution);
@@ -2707,6 +2707,7 @@ ON CONFLICT (token) DO UPDATE SET
 CREATE TABLE IF NOT EXISTS public.member_profiles (
     user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
     email TEXT NOT NULL,
+    publication_email TEXT,
     full_name TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('admin', 'member')),
     academic_stage TEXT,
@@ -2727,6 +2728,7 @@ CREATE TABLE IF NOT EXISTS public.member_profiles (
 );
 
 ALTER TABLE public.member_profiles
+    ADD COLUMN IF NOT EXISTS publication_email TEXT,
     ADD COLUMN IF NOT EXISTS disliked_areas TEXT[] NOT NULL DEFAULT '{}',
     ADD COLUMN IF NOT EXISTS questionnaire_data JSONB NOT NULL DEFAULT '{}'::jsonb,
     ADD COLUMN IF NOT EXISTS onboarding_step INTEGER NOT NULL DEFAULT 0;

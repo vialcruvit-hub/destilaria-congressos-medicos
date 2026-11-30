@@ -8,7 +8,6 @@ import {
   ExternalLink,
   Globe2,
   MapPin,
-  MessageCircle,
   Plus,
   Tag,
   Users,
@@ -25,7 +24,6 @@ import {
   INTEREST_LEVEL_LABEL,
   MODALIDADE_LABEL,
   buildGoogleSearchUrl,
-  buildWhatsAppShareUrl,
   formatDateRange,
 } from '../lib/formatters';
 
@@ -109,7 +107,7 @@ export function CongressDetailDrawer({
           >
             <div className="flex items-center justify-between border-b-2 border-[#211F1C] bg-[#FDF6E9] px-5 py-4">
               <span className="font-display text-xs font-bold uppercase tracking-widest text-[#6B655B]">
-                Ficha do Congresso
+                Detalhes do Congresso
               </span>
               <button
                 type="button"
@@ -137,28 +135,17 @@ export function CongressDetailDrawer({
                 </h3>
               </div>
 
-              {/* Ações externas rápidas */}
-              <div className="grid grid-cols-2 gap-2.5">
+              {/* Pesquisa externa rápida */}
+              <div>
                 <motion.a
                   whileTap={{ scale: 0.97 }}
                   href={buildGoogleSearchUrl(congresso)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-2xl border-2 border-[#211F1C] bg-[#FDF6E9] px-3 py-2.5 text-xs font-bold text-[#211F1C] shadow-[3px_3px_0px_#211F1C] hover:bg-[#F7E8CE]"
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#211F1C] bg-[#FDF6E9] px-4 py-2.5 text-xs font-bold text-[#211F1C] shadow-[3px_3px_0px_#211F1C] hover:bg-[#F7E8CE]"
                 >
-                  <span>Pesquisar no Google</span>
+                  <span>Pesquisar informações e normas de submissão no Google</span>
                   <ExternalLink className="h-3.5 w-3.5" />
-                </motion.a>
-
-                <motion.a
-                  whileTap={{ scale: 0.97 }}
-                  href={buildWhatsAppShareUrl(congresso, topic)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-2xl border-2 border-[#211F1C] bg-[#B7CC49] px-3 py-2.5 text-xs font-bold text-[#211F1C] shadow-[3px_3px_0px_#211F1C] hover:bg-[#A6BD36]"
-                >
-                  <MessageCircle className="h-3.5 w-3.5" />
-                  <span>Enviar no WhatsApp</span>
                 </motion.a>
               </div>
 

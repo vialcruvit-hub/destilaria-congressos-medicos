@@ -1,12 +1,12 @@
-# Identidade Visual — Destilaria Research Group
+# Identidade Visual — Cachaça Research Group
 
-Documento oficial de diretrizes visuais, tokens de interface e ativos vetoriais do **Destilaria Research Group**.
+Documento oficial de diretrizes visuais, tokens de interface e ativos vetoriais do **Cachaça Research Group**.
 
 ---
 
 ## 1. Conceito da Marca
 
-O **Destilaria Research Group** traduz o espírito de um grupo de pesquisa jovem, colaborativo e rigoroso em uma estética **cartoon-minimalista para ciência colaborativa**. Inspirada diretamente no emblema botânico de cana-de-açúcar (`SUGAR CANE`), a marca combina:
+O **Cachaça Research Group** traduz o espírito de um grupo de pesquisa médica jovem, colaborativo e rigoroso em uma estética **cartoon-minimalista para ciência colaborativa**. Inspirada diretamente no emblema botânico de cana-de-açúcar (`SUGAR CANE`), a marca combina:
 
 - **Traço Cartoon Limpo e Simpático**: contornos nítidos em tinta carvão (`#211F1C`, `2.1px–2.2px`), canas douradas articuladas (`#F3D2A2` / `#EFC588`) e folhas vivas (`#B7CC49` / `#A2B933`) com animação leve de brisa.
 - **Canvas Aberto (Sem Excesso de Boxes)**: o fundo em papel pontilhado creme (`#FAF7F1`) respira livremente; a logo flutua limpa no cabeçalho **sem caixa ou moldura**, e o destaque tátil (`border-2 border-[#211F1C]` + sombra sólida deslocada) fica reservado apenas para elementos centrais de ação, tabela, cards e modais — evitando caixas aninhadas.
@@ -20,7 +20,7 @@ Todos os arquivos em [`public/brand/`](./public/brand/) são vetoriais (`SVG`) s
 | Arquivo | Uso recomendado |
 |---|---|
 | [`logo-mark.svg`](./public/brand/logo-mark.svg) | Símbolo isolado das duas hastes de cana e três folhas (`64x64` viewBox) |
-| [`logo-horizontal.svg`](./public/brand/logo-horizontal.svg) | Assinatura principal completa (`DESTILARIA / RESEARCH GROUP`) sem box |
+| [`logo-horizontal.svg`](./public/brand/logo-horizontal.svg) | Assinatura principal completa (`CACHAÇA / RESEARCH GROUP`) sem box |
 | [`logo-mono-dark.svg`](./public/brand/logo-mono-dark.svg) | Versão monocromática escura (`#211F1C`) para impressão e artigos em fundo claro |
 | [`logo-mono-light.svg`](./public/brand/logo-mono-light.svg) | Versão monocromática clara (`#FAF7F1`) para fundos escuros |
 | [`favicon.svg`](./public/brand/favicon.svg) | Ícone de navegador (`32x32` viewBox) |
@@ -55,7 +55,7 @@ Todos os arquivos em [`public/brand/`](./public/brand/) são vetoriais (`SVG`) s
 
 | Família | Papel | Pesos | Características |
 |---|---|---|---|
-| `Plus Jakarta Sans` | Wordmark (`DESTILARIA`), títulos (`H1`–`H3`), botões e cabeçalhos | `500`, `600`, `700`, `800` | Geométrica limpa, simpática e arquitetônica |
+| `Plus Jakarta Sans` | Wordmark (`CACHAÇA`), títulos (`H1`–`H3`), botões e cabeçalhos | `500`, `600`, `700`, `800` | Geométrica limpa, simpática e arquitetônica |
 | `Inter` | Corpo, células da tabela, filtros, formulários e exportações | `400`, `500`, `600`, `700` | Máxima legibilidade em telas e `tabular-nums` para datas |
 
 ---

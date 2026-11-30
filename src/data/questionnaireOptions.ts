@@ -1,6 +1,7 @@
 import type { MemberProfile, QuestionnaireData } from '../types/congresso';
 
 export const EMPTY_QUESTIONNAIRE_DATA: QuestionnaireData = {
+  orcid: '',
   intentions: [],
   study_types_liked: [],
   study_types_disliked: [],
@@ -28,6 +29,7 @@ export function normalizeQuestionnaireData(
     return { ...EMPTY_QUESTIONNAIRE_DATA };
   }
   return {
+    orcid: typeof raw.orcid === 'string' ? raw.orcid : '',
     intentions: Array.isArray(raw.intentions) ? raw.intentions : [],
     study_types_liked: Array.isArray(raw.study_types_liked) ? raw.study_types_liked : [],
     study_types_disliked: Array.isArray(raw.study_types_disliked) ? raw.study_types_disliked : [],
@@ -60,34 +62,34 @@ export const ACADEMIC_STAGES = [
 
 export const INTENTIONS_OPTIONS = [
   {
-    id: 'Publicar artigos para currículo / residência',
-    title: 'Publicar artigos com constância',
-    hint: 'Ganhar volume e consistência real de publicações.',
+    id: 'Publicação contínua em periódicos revisados por pares',
+    title: 'Publicar em periódicos indexados',
+    hint: 'Construir produção científica regular e com rigor metodológico.',
   },
   {
-    id: 'Apresentar trabalhos em congressos',
-    title: 'Apresentar em congressos',
-    hint: 'Submeter resumos, pôsteres e apresentações orais juntos.',
+    id: 'Submissão de resumos e apresentações em congressos',
+    title: 'Submeter e apresentar em congressos',
+    hint: 'Consolidar resultados preliminares e relatos em eventos estratégicos.',
   },
   {
-    id: 'Aprender metodologia científica na prática',
-    title: 'Aprender metodologia na prática',
-    hint: 'Dominar escrita científica, revisão sistemática ou estatística.',
+    id: 'Domínio prático de metodologia científica e bioestatística',
+    title: 'Aprimorar metodologia na prática',
+    hint: 'Desenvolver autonomia em desenho de estudo, PRISMA e análise.',
   },
   {
-    id: 'Explorar especialidades antes de escolher',
-    title: 'Explorar especialidades',
-    hint: 'Testar temas diferentes antes de bater o martelo na carreira.',
+    id: 'Exploração temática interdisciplinar antes de definição de carreira',
+    title: 'Explorar linhas e especialidades',
+    hint: 'Colaborar em temas transversais antes de restringir o foco clínico.',
   },
   {
-    id: 'Liderar linhas ou coordenar projetos',
-    title: 'Liderar projetos e frentes',
-    hint: 'Organizar cronogramas, dividir tarefas e puxar entregas.',
+    id: 'Coordenação de projetos e autoria principal (CRediT)',
+    title: 'Liderar protocolos e manuscritos',
+    hint: 'Coordenar cronogramas, pactuar autoria e conduzir submissões.',
   },
   {
-    id: 'Parcerias entre instituições diferentes',
-    title: 'Troca entre faculdades e serviços',
-    hint: 'Conectar dados, orientadores e ligas de hospitais diferentes.',
+    id: 'Integração multicêntrica entre serviços e instituições',
+    title: 'Colaboração multicêntrica',
+    hint: 'Conectar casuísticas, orientadores e bases entre diferentes serviços.',
   },
 ];
 
@@ -102,118 +104,170 @@ export const EXTRA_THEMES = [
 ];
 
 export const STUDY_TYPES_OPTIONS = [
-  { id: 'Revisão sistemática com meta-análise', hint: 'Triagem, extração, estatística e PRISMA' },
-  { id: 'Revisão narrativa / de escopo', hint: 'Mapeamento rápido de literatura ou estado da arte' },
-  { id: 'Estudo observacional com dados hospitalares', hint: 'Coorte, transversal ou prontuários locais' },
-  { id: 'Banco de dados públicos (DATASUS / SIM / SIH)', hint: 'Série temporal ou análise epidemiológica' },
-  { id: 'Relato de caso ou série de casos', hint: 'Casos clínicos incomuns do hospital ou liga' },
-  { id: 'Estudo qualitativo / questionário', hint: 'Percepção de pacientes, médicos ou estudantes' },
-  { id: 'Pesquisa experimental / bancada', hint: 'Laboratório, biomarcadores ou modelos animais' },
-  { id: 'Validação de IA / ciência de dados médicos', hint: 'Modelos preditivos, NLP ou visão computacional' },
-  { id: 'Ensaio clínico / intervenção', hint: 'Protocolo prospectivo com intervenção' },
-  { id: 'Resumo expandido para congresso', hint: 'Entrega enxuta para submissão rápida em evento' },
+  { id: 'Revisão sistemática com meta-análise', hint: 'Protocolo PROSPERO, triagem cega e síntese quantitativa' },
+  { id: 'Revisão de escopo / narrativa estruturada', hint: 'Mapeamento abrangente de evidências e lacunas' },
+  { id: 'Estudo observacional com dados hospitalares', hint: 'Coorte, caso-controle ou transversal em serviço clínico' },
+  { id: 'Bases públicas secundárias (DATASUS / SIM / SIH)', hint: 'Séries temporais e análises epidemiológicas populacionais' },
+  { id: 'Relato de caso ou série clínica', hint: 'Casos raros com revisão bibliográfica estruturada' },
+  { id: 'Estudo transversal / inquérito estruturado', hint: 'Aplicação validada de questionários em populações-alvo' },
+  { id: 'Pesquisa translacional / experimental', hint: 'Bancada, biomarcadores ou modelos pré-clínicos' },
+  { id: 'Validação de IA e ciência de dados clínicos', hint: 'Modelagem preditiva, NLP e auditoria TRIPOD+AI' },
+  { id: 'Ensaio clínico / protocolo intervencionista', hint: 'Desenho prospectivo randomizado ou quase-experimental' },
+  { id: 'Resumo expandido para anais de congresso', hint: 'Comunicação científica concisa para submissão rápida' },
 ];
 
 export const EXPERIENCE_LEVELS = [
   {
     key: 'A',
-    id: 'Nunca escrevi artigo (quero começar do zero)',
-    title: 'Começando do zero',
-    hint: 'Nunca participei de artigo, mas tenho vontade de aprender no grupo.',
+    id: 'Sem experiência prévia em publicação científica',
+    title: 'Iniciante na produção científica',
+    hint: 'Ainda não participou de manuscritos, com disposição para capacitação estruturada.',
   },
   {
     key: 'B',
-    id: 'Já ajudei em coletas ou resumos, sem artigo publicado',
-    title: 'Primeiros passos',
-    hint: 'Já ajudei em coleta, resumo de congresso ou liga acadêmica.',
+    id: 'Participação em coletas ou resumos sem artigo completo publicado',
+    title: 'Experiência inicial em coletas e anais',
+    hint: 'Já colaborou em ligas acadêmicas, pôsteres ou coleta preliminar de dados.',
   },
   {
     key: 'C',
-    id: 'Tenho 1 a 2 publicações ou já liderei resumo',
-    title: 'Intermediário',
-    hint: 'Já passei por leitura, escrita e submissão de 1 ou 2 trabalhos.',
+    id: '1 a 2 artigos submetidos ou publicados',
+    title: 'Experiência intermediária',
+    hint: 'Familiarizado com fluxo IMRaD, normas de periódicos e submissão editorial.',
   },
   {
     key: 'D',
-    id: 'Tenho 3+ artigos publicados e domino o fluxo',
-    title: 'Experiente',
-    hint: 'Conheço bem estrutura IMRaD, normas e revisão de pares.',
+    id: '3+ publicações indexadas com domínio do ciclo completo',
+    title: 'Pesquisador(a) autônomo(a)',
+    hint: 'Experiência consolidada em desenho, redação, revisão por pares e resposta ao revisor.',
   },
   {
     key: 'E',
-    id: 'Já oriento ou reviso artigos e estatística',
-    title: 'Referência técnica',
-    hint: 'Consigo revisar desenhos metodológicos ou guiar outros colegas.',
+    id: 'Atuação em orientação metodológica, revisão editorial ou bioestatística',
+    title: 'Referência metodológica / sênior',
+    hint: 'Capacidade de supervisionar protocolos, validar desenhos e auditar análises.',
   },
 ];
 
-export const SKILLS_OPTIONS = [
-  'Busca sistematizada (PubMed / Embase / Scopus)',
-  'Triagem no Rayyan / Covidence',
-  'Redação científica em português',
-  'Redação científica em inglês',
-  'Estatística básica e gráficos',
-  'Meta-análise (R / RevMan / Stata)',
-  'Python / ciência de dados / scraping',
-  'Submissão ao CEP / Plataforma Brasil',
-  'Formatação ABNT / Vancouver e figuras',
-  'Gestão de prazos e organização do time',
+export interface PipelineCompetencyGroup {
+  phaseNumber: number;
+  phaseTitle: string;
+  standardRef: string;
+  skills: string[];
+}
+
+export const PIPELINE_COMPETENCY_GROUPS: PipelineCompetencyGroup[] = [
+  {
+    phaseNumber: 1,
+    phaseTitle: 'Fase 1 · Concepção, Protocolo & Ética',
+    standardRef: 'PICO/FINER · PROSPERO · CEP/ICMJE',
+    skills: [
+      'Formulação de pergunta PICO/PECO e registro de protocolo (PROSPERO/OSF)',
+      'Submissão ética ao CEP / Plataforma Brasil e pactuação de protocolo clínico',
+    ],
+  },
+  {
+    phaseNumber: 2,
+    phaseTitle: 'Fase 2 · Busca Sistemática & Curadoria',
+    standardRef: 'MeSH/Emtree · PRISMA-S · Rayyan',
+    skills: [
+      'Construção de strings booleanas (PubMed/MEDLINE, Embase, Scopus, LILACS)',
+      'Desduplicação e triagem cega em pares (Rayyan / Covidence / Zotero)',
+    ],
+  },
+  {
+    phaseNumber: 3,
+    phaseTitle: 'Fase 3 · Extração & Qualidade Metodológica',
+    standardRef: 'RoB 2 · ROBINS-I · NOS · GRADE',
+    skills: [
+      'Modelagem de planilhas de extração e harmonização de variáveis clínicas',
+      'Avaliação estruturada de risco de viés (RoB 2, ROBINS-I, NOS ou GRADE)',
+    ],
+  },
+  {
+    phaseNumber: 4,
+    phaseTitle: 'Fase 4 · Bioestatística & Ciência de Dados',
+    standardRef: 'R · Python · RevMan · DATASUS',
+    skills: [
+      'Bioestatística descritiva/inferencial e visualização científica (R, SPSS ou Stata)',
+      'Meta-análise quantitativa ou programação em Python / extração DATASUS',
+    ],
+  },
+  {
+    phaseNumber: 5,
+    phaseTitle: 'Fase 5 · Redação IMRaD & Checklists EQUATOR',
+    standardRef: 'IMRaD · PRISMA · STROBE · CARE',
+    skills: [
+      'Redação científica estruturada em português segundo diretrizes EQUATOR',
+      'Redação e revisão acadêmica avançada em língua inglesa',
+    ],
+  },
+  {
+    phaseNumber: 6,
+    phaseTitle: 'Fase 6 · Submissão Editorial & Congressos',
+    standardRef: 'ScholarOne · Editorial Manager · JCR',
+    skills: [
+      'Seleção de periódico-alvo, adequação de normas e carta ao editor (cover letter)',
+      'Gestão de cronograma, resposta a revisores e apresentação em congressos',
+    ],
+  },
 ];
 
+export const SKILLS_OPTIONS: string[] = PIPELINE_COMPETENCY_GROUPS.flatMap((g) => g.skills);
+
 export const PREFERRED_ROLES_OPTIONS = [
-  'Propor ideias e desenhar a pergunta (PICO)',
-  'Fazer busca e seleção de artigos',
-  'Extrair dados e montar tabelas',
-  'Escrever introdução e discussão',
-  'Cuidar da análise estatística / código',
-  'Revisar texto, coerência e inglês',
-  'Organizar prazos e cobrar entregas com leveza',
-  'Apresentar o trabalho no congresso',
+  'Líder de Célula / 1º Autor — conceituação e integração do manuscrito',
+  'Curador(a) de Evidências — strings booleanas, triagem cega e extração',
+  'Analista Quantitativo — bioestatística, modelos, gráficos e risco de viés',
+  'Redator(a) Científico — desenvolvimento de Introdução, Métodos e Discussão',
+  'Revisor(a) Editorial — adequação EQUATOR, inglês acadêmico e referências',
+  'Gestor(a) Operacional — prazos semanais, atas objetivas e controle de versões',
+  'Apresentador(a) — elaboração de pôsteres e defesa oral em congressos',
 ];
 
 export const WEEKLY_HOURS_OPTIONS = [
-  { key: 'A', id: '1 a 2h por semana', hint: 'Ritmo bem leve, focado em micro-tarefas.' },
-  { key: 'B', id: '3 a 4h por semana', hint: 'Dá para tocar 1 projeto ativo com constância.' },
-  { key: 'C', id: '5 a 7h por semana', hint: 'Consigo liderar ou tocar 1–2 frentes simultâneas.' },
-  { key: 'D', id: '8h+ por semana', hint: 'Alta disponibilidade atual para acelerar entregas.' },
-  { key: 'E', id: 'Por sprints (férias / fins de semana)', hint: 'Flutua por provas/plantões, mas entrego em blocos.' },
+  { key: 'A', id: '1 a 2h por semana', hint: 'Dedicação focal para micro-entregas semanais.' },
+  { key: 'B', id: '3 a 4h por semana', hint: 'Capacidade para integrar 1 célula ativa com regularidade.' },
+  { key: 'C', id: '5 a 7h por semana', hint: 'Disponibilidade para liderar célula ou atuar em 1–2 frentes.' },
+  { key: 'D', id: '8h+ por semana', hint: 'Alta disponibilidade para acelerar protocolo e redação.' },
+  { key: 'E', id: 'Ciclos por sprints (fins de semana / recessos)', hint: 'Entregas concentradas em janelas programadas conforme plantões/provas.' },
 ];
 
 export const PACE_OPTIONS = [
-  'Prefiro metas semanais curtas com prazo claro',
-  'Funciono melhor por sprints focados de fim de semana',
-  'Quero tocar 1 projeto bem feito por vez',
-  'Toparia participar de 2 projetos ao mesmo tempo',
-  'Prefiro tudo resolvido de forma assíncrona no WhatsApp',
-  'Gosto de call rápida quinzenal (30 min) para alinhar',
+  'Metas semanais objetivas com entregas verificáveis',
+  'Sprints concentrados em fins de semana ou períodos de recesso',
+  'Foco exclusivo em 1 projeto por vez até a submissão',
+  'Atuação paralela em 2 frentes complementares',
+  'Comunicação assíncrona estruturada via e-mail e documentos compartilhados',
+  'Reuniões quinzenais curtas (máx. 30 min) com pauta prévia',
 ];
 
 export const RESOURCES_OPTIONS = [
-  'Tenho acesso a casos clínicos interessantes no hospital',
-  'Tenho acesso a banco de dados / prontuários locais',
-  'Conheço orientador(a) parceiro(a) disposto(a) a assinar',
-  'Tenho facilidade para aprovar projeto no CEP local',
-  'Tenho acesso institucional a periódicos / UpToDate / Embase',
-  'Tenho computador bom / experiência com programação e automação',
-  'Tenho acesso a ligas acadêmicas para ajudar em coleta',
-  'Ainda não tenho acesso local — entro com leitura e escrita',
+  'Acesso a casuística clínica estruturada no serviço/hospital',
+  'Acesso a prontuários eletrônicos ou bases institucionais',
+  'Vínculo com orientador(a) docente disponível para supervisão sênior',
+  'Experiência ou acesso facilitado ao Comitê de Ética (CEP)',
+  'Acesso institucional a bases assinadas (Embase, Scopus, UpToDate, Web of Science)',
+  'Infraestrutura computacional e domínio de automação em R/Python',
+  'Inserção em ligas acadêmicas ou núcleos de coleta multicêntrica',
+  'Disponibilidade concentrada em revisão bibliográfica e redação científica',
 ];
 
 export const PET_PEEVES_OPTIONS = [
-  'Pessoa que some do grupo sem avisar',
-  'Reuniões longas sem pauta ou decisão prática',
-  'Divisão injusta da carga de escrita e autoria',
-  'Falta de prazo combinado desde o dia 1',
-  'Projeto grande demais que trava antes de começar',
-  'Disputa por ordem de autoria não combinada antes',
-  'Falta de retorno de quem ficou de revisar',
+  'Evasão silenciosa de coautores após distribuição de tarefas',
+  'Reuniões recorrentes sem pauta definida ou encaminhamento prático',
+  'Desequilíbrio na carga efetiva de redação e revisão entre autores',
+  'Ausência de cronograma e marcos de entrega desde o protocolo inicial',
+  'Projetos superdimensionados sem viabilidade de conclusão em 8–12 semanas',
+  'Indefinição prévia sobre critérios e ordem de autoria (ICMJE)',
+  'Atrasos sucessivos na devolução de revisões críticas do manuscrito',
 ];
 
 export const TRAVEL_OPTIONS = [
-  { id: 'topo_viajar_brasil', label: 'Topo viajar pelo Brasil se tiver trabalho aprovado' },
-  { id: 'topo_local_ou_online', label: 'Prefiro eventos na minha cidade/estado ou online' },
-  { id: 'topo_internacional', label: 'Topo até congresso internacional se o projeto engrenar' },
-  { id: 'so_publicar_mesmo', label: 'Foco principal em publicar; ir presencialmente é bônus' },
+  { id: 'topo_viajar_brasil', label: 'Disponibilidade para deslocamento nacional mediante aceite de trabalho' },
+  { id: 'topo_local_ou_online', label: 'Preferência por eventos regionais ou modalidades online' },
+  { id: 'topo_internacional', label: 'Interesse em congressos internacionais para projetos de alto impacto' },
+  { id: 'so_publicar_mesmo', label: 'Prioridade exclusiva em publicação em periódicos; participação presencial opcional' },
 ];
 
 export const MODALIDADES_OPTIONS = [
@@ -223,20 +277,112 @@ export const MODALIDADES_OPTIONS = [
 ];
 
 export const SCOPES_OPTIONS = [
-  { id: 'nacional', label: 'No Brasil' },
+  { id: 'nacional', label: 'Nacionais' },
   { id: 'internacional', label: 'Internacionais' },
 ];
 
 export const YEARS_OPTIONS = ['2026', '2027', '2028'];
 
-export function normalizeWhatsAppDigits(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  const digits = raw.replace(/\D/g, '');
-  if (digits.length < 8) return null;
-  if (digits.length <= 11 && !digits.startsWith('55')) {
-    return `55${digits}`;
-  }
-  return digits;
+export const PIPELINE_PHASES = [
+  {
+    number: 1,
+    title: 'Concepção & Protocolo',
+    deliverable: 'Pergunta PICO/FINER fechada, registro PROSPERO/OSF ou submissão CEP + pacto ICMJE',
+    tools: 'PICO · FINER · PROSPERO · Plataforma Brasil · ICMJE',
+  },
+  {
+    number: 2,
+    title: 'Busca & Curadoria',
+    deliverable: 'Strings booleanas reproduzíveis e triagem dupla às cegas com cálculo de concordância',
+    tools: 'PubMed · Embase · Scopus · LILACS · Rayyan / Covidence',
+  },
+  {
+    number: 3,
+    title: 'Extração & Risco de Viés',
+    deliverable: 'Matriz padronizada de dados e avaliação metodológica auditada em dupla',
+    tools: 'RoB 2 · ROBINS-I · Newcastle-Ottawa · GRADE',
+  },
+  {
+    number: 4,
+    title: 'Bioestatística & Visualização',
+    deliverable: 'Scripts auditáveis, modelos estatísticos, forest plots e tabelas de evidência',
+    tools: 'R (metafor) · Python · RevMan · Stata · DATASUS',
+  },
+  {
+    number: 5,
+    title: 'Redação IMRaD & EQUATOR',
+    deliverable: 'Manuscrito completo em PT/EN validado pelo checklist metodológico correspondente',
+    tools: 'PRISMA · STROBE · CARE · TRIPOD+AI · Zotero',
+  },
+  {
+    number: 6,
+    title: 'Submissão & Congressos',
+    deliverable: 'Cover letter, submissão ao periódico-alvo, resposta a revisores e resumos para anais',
+    tools: 'JCR · Scopus · ScholarOne · Editorial Manager',
+  },
+];
+
+export const ORGANOGRAM_STRUCTURE = {
+  coordination: {
+    title: 'Coordenação Geral & Governança Científica',
+    responsibilities:
+      'Admissão nominal por convite, pacto prévio de autoria ICMJE, priorização estratégica de linhas e monitoramento de entregas.',
+  },
+  staffUnits: [
+    {
+      title: 'Núcleo Metodológico & Bioestatística',
+      responsibilities:
+        'Apoio transversal em desenho PICO/PECO, estratégias MeSH/Emtree, risco de viés e análise estatística em R/Python.',
+    },
+    {
+      title: 'Núcleo de Revisão Editorial & Submissão',
+      responsibilities:
+        'Auditoria por checklists EQUATOR (PRISMA/STROBE/CARE), padronização de referências e adequação a periódicos e congressos.',
+    },
+  ],
+  cellRoles: [
+    {
+      role: 'Líder de Célula / 1º Autor',
+      credit: 'Conceptualization · Project Administration',
+      duty: 'Coordena cronograma de 8–12 semanas, consolida versões e conduz a submissão.',
+    },
+    {
+      role: 'Curador(a) de Evidências',
+      credit: 'Investigation · Data Curation',
+      duty: 'Executa busca booleana, remoção de duplicatas, triagem cega e extração tabular.',
+    },
+    {
+      role: 'Analista Quantitativo / Dados',
+      credit: 'Formal Analysis · Visualization',
+      duty: 'Conduz análises estatísticas, meta-análises, tabelas e gráficos de publicação.',
+    },
+    {
+      role: 'Redator(a) Científico',
+      credit: 'Writing – Original Draft · Review & Editing',
+      duty: 'Elabora seções IMRaD em conformidade com o checklist EQUATOR aplicável.',
+    },
+    {
+      role: 'Revisor(a) Sênior / Orientador(a)',
+      credit: 'Supervision · Validation',
+      duty: 'Valida pertinência clínica, integridade metodológica e assina autoria correspondente/sênior.',
+    },
+  ],
+};
+
+export function isInstitutionalEmailHint(email: string | null | undefined): boolean {
+  if (!email) return false;
+  const domain = email.trim().toLowerCase().split('@')[1] || '';
+  return (
+    domain.endsWith('.edu.br') ||
+    domain.endsWith('.edu') ||
+    domain.includes('.usp.br') ||
+    domain.includes('.unifesp.br') ||
+    domain.includes('.unicamp.br') ||
+    domain.includes('.unesp.br') ||
+    domain.includes('.ufrj.br') ||
+    domain.includes('.ufmg.br') ||
+    domain.includes('gov.br')
+  );
 }
 
 export function computeProfileProgress(p: MemberProfile): {
@@ -246,6 +392,7 @@ export function computeProfileProgress(p: MemberProfile): {
 } {
   const q = normalizeQuestionnaireData(p.questionnaire_data);
   const checks = [
+    Boolean(p.publication_email && p.publication_email.includes('@')),
     Boolean(p.academic_stage),
     q.intentions.length > 0,
     p.areas_of_interest.length > 0,
@@ -256,7 +403,6 @@ export function computeProfileProgress(p: MemberProfile): {
     q.preferred_roles.length > 0,
     Boolean(q.weekly_hours),
     q.available_resources.length > 0 || Boolean(q.resources_note.trim()),
-    q.group_pet_peeves.length > 0 || Boolean(q.pet_peeves_note.trim()),
     Boolean(q.dream_topics.trim() || q.radar_projects.trim() || q.ideal_group_vision.trim()),
   ];
   const answered = checks.filter(Boolean).length;

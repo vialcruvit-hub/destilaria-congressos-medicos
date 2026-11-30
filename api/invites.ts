@@ -60,7 +60,7 @@ function generateUniqueToken(): string {
   const bytes = new Uint8Array(12);
   globalThis.crypto.getRandomValues(bytes);
   const chars = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
-  return `DRG-${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}`;
+  return `CRG-${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}`;
 }
 
 const INVITE_COLUMNS =
@@ -121,17 +121,13 @@ export async function POST(request: Request): Promise<Response> {
 
     const invitedName = (body.invitedName ?? body.invitedLabel ?? '').trim();
     const invitedInstitution = (body.invitedInstitution ?? '').trim();
-    const invitedWhatsapp = (body.invitedWhatsapp ?? '').trim();
-    const whatsappDigits = invitedWhatsapp.replace(/\D/g, '');
+    const invitedWhatsapp = (body.invitedWhatsapp ?? '').trim() || null;
 
     if (invitedName.length < 2) {
-      return jsonResponse({ error: 'Informe o nome completo do amigo convidado.' }, 400);
+      return jsonResponse({ error: 'Informe o nome completo do pesquisador convidado.' }, 400);
     }
     if (invitedInstitution.length < 2) {
-      return jsonResponse({ error: 'Informe a instituição / faculdade do convidado.' }, 400);
-    }
-    if (whatsappDigits.length < 8) {
-      return jsonResponse({ error: 'Informe um WhatsApp válido com DDD.' }, 400);
+      return jsonResponse({ error: 'Informe a instituição de vínculo do pesquisador.' }, 400);
     }
 
     const role = body.role === 'admin' ? 'admin' : 'member';

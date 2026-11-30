@@ -195,6 +195,7 @@ export async function POST(request: Request): Promise<Response> {
     const { error: profileErr } = await admin.from('member_profiles').insert({
       user_id: userId,
       email,
+      publication_email: null,
       full_name: fullName,
       institution,
       whatsapp,

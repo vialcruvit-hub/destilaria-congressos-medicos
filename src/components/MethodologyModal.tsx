@@ -111,7 +111,7 @@ export function MethodologyModal({ open, onClose }: MethodologyModalProps) {
             </div>
 
             <div className="flex items-center justify-between border-t-2 border-[#211F1C] bg-white px-6 py-3.5 text-xs text-[#6B655B]">
-              <span>Destilaria Research Group · Base PostgreSQL/Supabase</span>
+              <span>Cachaça Research Group · Base PostgreSQL/Supabase</span>
               <motion.button
                 whileTap={{ scale: 0.96 }}
                 type="button"

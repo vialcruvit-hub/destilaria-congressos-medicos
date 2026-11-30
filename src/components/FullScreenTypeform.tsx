@@ -7,10 +7,10 @@ import {
   Check,
   ChevronDown,
   ExternalLink,
-  KeyRound,
-  LogOut,
+  Mail,
   Pencil,
   Plus,
+  Rss,
   Search,
   ThumbsDown,
   ThumbsUp,
@@ -26,24 +26,25 @@ import {
   MODALIDADES_OPTIONS,
   PACE_OPTIONS,
   PET_PEEVES_OPTIONS,
+  PIPELINE_COMPETENCY_GROUPS,
   PREFERRED_ROLES_OPTIONS,
   RESOURCES_OPTIONS,
   SCOPES_OPTIONS,
-  SKILLS_OPTIONS,
   STUDY_TYPES_OPTIONS,
   TRAVEL_OPTIONS,
   WEEKLY_HOURS_OPTIONS,
   YEARS_OPTIONS,
+  isInstitutionalEmailHint,
   normalizeQuestionnaireData,
 } from '../data/questionnaireOptions';
 import { buildGoogleSearchUrl, formatDateRange } from '../lib/formatters';
-import { BrandLogo } from './BrandLogo';
+
+export type AutosaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
 interface FullScreenTypeformProps {
   userId: string;
   userEmail: string;
   profile: MemberProfile | null;
-  isAdmin: boolean;
   congressos: Congresso[];
   availableThemes: { name: string; count: number }[];
   selectedCongressSlugs: string[];
@@ -51,27 +52,27 @@ interface FullScreenTypeformProps {
     draft: Omit<MemberProfile, 'role' | 'created_at' | 'updated_at'>,
     chosenCongressSlugs?: string[]
   ) => Promise<{ ok: boolean; error?: string | null }>;
+  onSaveStatusChange?: (status: AutosaveStatus) => void;
+  onNavigateFeed: () => void;
   onNavigateResponses: () => void;
   onNavigateCongresses: () => void;
-  onOpenInvites: () => void;
-  onSignOut: () => void;
 }
 
 const STEP_META = [
-  { id: 'welcome', short: 'Boas-vindas', eyebrow: 'Começo rápido' },
-  { id: 'intentions', short: 'Intenções', eyebrow: 'Motivação' },
-  { id: 'liked_areas', short: 'O que curto', eyebrow: 'Áreas de interesse' },
-  { id: 'disliked_areas', short: 'O que evito', eyebrow: 'Filtros sinceros' },
-  { id: 'study_types', short: 'Formatos', eyebrow: 'Curto vs. Não curto' },
-  { id: 'experience', short: 'Experiência', eyebrow: 'Ponto de partida' },
-  { id: 'skills', short: 'Habilidades', eyebrow: 'Troca no grupo' },
-  { id: 'roles', short: 'Papel no time', eyebrow: 'Dinâmica de escrita' },
-  { id: 'time_pace', short: 'Tempo & ritmo', eyebrow: 'Disponibilidade real' },
-  { id: 'resources', short: 'Possibilidades', eyebrow: 'Recursos & acessos' },
-  { id: 'pet_peeves', short: 'Combinados', eyebrow: 'O que desanima' },
-  { id: 'congresses', short: 'Congressos', eyebrow: 'Eventos & viagens' },
-  { id: 'open_ideas', short: 'Ideias abertas', eyebrow: 'Sem caixinhas' },
-  { id: 'summary', short: 'Resumo', eyebrow: 'Tudo registrado' },
+  { id: 'welcome', short: 'Identificação', eyebrow: 'Identificação & Publicação' },
+  { id: 'intentions', short: 'Objetivos', eyebrow: 'Objetivos Científicos' },
+  { id: 'liked_areas', short: 'Áreas de interesse', eyebrow: 'Afinidade Temática' },
+  { id: 'disliked_areas', short: 'Áreas a evitar', eyebrow: 'Exclusões Declaradas' },
+  { id: 'study_types', short: 'Delineamentos', eyebrow: 'Preferência Metodológica' },
+  { id: 'experience', short: 'Experiência', eyebrow: 'Histórico em Pesquisa' },
+  { id: 'skills', short: 'Competências', eyebrow: 'Matriz por Fase do Artigo' },
+  { id: 'roles', short: 'Papéis CRediT', eyebrow: 'Função na Célula' },
+  { id: 'time_pace', short: 'Tempo & ritmo', eyebrow: 'Disponibilidade Semanal' },
+  { id: 'resources', short: 'Recursos', eyebrow: 'Infraestrutura & Acessos' },
+  { id: 'pet_peeves', short: 'Governança', eyebrow: 'Combinados de Trabalho' },
+  { id: 'congresses', short: 'Congressos', eyebrow: 'Submissões & Eventos' },
+  { id: 'open_ideas', short: 'Propostas', eyebrow: 'Linhas e Perguntas Abertas' },
+  { id: 'summary', short: 'Síntese', eyebrow: 'Registro Consolidado' },
 ] as const;
 
 const TOTAL_STEPS = STEP_META.length;
@@ -80,15 +81,14 @@ export function FullScreenTypeform({
   userId,
   userEmail,
   profile,
-  isAdmin,
   congressos,
   availableThemes,
   selectedCongressSlugs,
   onAutoSave,
+  onSaveStatusChange,
+  onNavigateFeed,
   onNavigateResponses,
   onNavigateCongresses,
-  onOpenInvites,
-  onSignOut,
 }: FullScreenTypeformProps) {
   const clampStep = (raw?: number) =>
     Math.max(0, Math.min(TOTAL_STEPS - 1, typeof raw === 'number' ? raw : 0));
@@ -99,7 +99,7 @@ export function FullScreenTypeform({
 
   const [fullName, setFullName] = useState(profile?.full_name || '');
   const [institution, setInstitution] = useState(profile?.institution || '');
-  const [whatsapp, setWhatsapp] = useState(profile?.whatsapp || '');
+  const [publicationEmail, setPublicationEmail] = useState(profile?.publication_email || '');
   const [editingIdentity, setEditingIdentity] = useState(!profile?.full_name);
   const [academicStage, setAcademicStage] = useState(profile?.academic_stage || '');
 
@@ -127,19 +127,26 @@ export function FullScreenTypeform({
   const [showCongressSuggestions, setShowCongressSuggestions] = useState(false);
   const [completed, setCompleted] = useState<boolean>(Boolean(profile?.onboarding_completed));
 
-  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [saveState, setSaveState] = useState<AutosaveStatus>('idle');
   const saveTimerRef = useRef<number | null>(null);
   const saveSeqRef = useRef(0);
   const hydratedProfileRef = useRef<string | null>(profile ? profile.user_id : null);
 
-  // Sync once if async profile arrives shortly after login mount
+  const updateSaveStatus = useCallback(
+    (s: AutosaveStatus) => {
+      setSaveState(s);
+      onSaveStatusChange?.(s);
+    },
+    [onSaveStatusChange]
+  );
+
   useEffect(() => {
     if (profile && hydratedProfileRef.current !== profile.user_id) {
       hydratedProfileRef.current = profile.user_id;
       setStep(clampStep(profile.onboarding_step));
       setFullName(profile.full_name || '');
       setInstitution(profile.institution || '');
-      setWhatsapp(profile.whatsapp || '');
+      setPublicationEmail(profile.publication_email || '');
       setEditingIdentity(!profile.full_name);
       setAcademicStage(profile.academic_stage || '');
       setLikedAreas(profile.areas_of_interest || []);
@@ -155,7 +162,7 @@ export function FullScreenTypeform({
   const draftRef = useRef({
     fullName,
     institution,
-    whatsapp,
+    publicationEmail,
     academicStage,
     likedAreas,
     dislikedAreas,
@@ -171,7 +178,7 @@ export function FullScreenTypeform({
   draftRef.current = {
     fullName,
     institution,
-    whatsapp,
+    publicationEmail,
     academicStage,
     likedAreas,
     dislikedAreas,
@@ -198,10 +205,11 @@ export function FullScreenTypeform({
       const payload: Omit<MemberProfile, 'role' | 'created_at' | 'updated_at'> = {
         user_id: userId,
         email: userEmail,
+        publication_email: cur.publicationEmail.trim().toLowerCase() || null,
         full_name: cur.fullName.trim() || profile?.full_name || userEmail,
         academic_stage: cur.academicStage || null,
         institution: cur.institution.trim() || null,
-        whatsapp: cur.whatsapp.trim() || null,
+        whatsapp: null,
         areas_of_interest: cur.likedAreas,
         disliked_areas: cur.dislikedAreas,
         preferred_modalities: cur.modalities,
@@ -226,14 +234,14 @@ export function FullScreenTypeform({
         saveTimerRef.current = null;
       }
       const seq = ++saveSeqRef.current;
-      setSaveState('saving');
+      updateSaveStatus('saving');
       const { payload, slugs } = buildPayload(overrides);
       const res = await onAutoSave(payload, includeSlugs ? slugs : undefined);
       if (seq === saveSeqRef.current) {
-        setSaveState(res.ok ? 'saved' : 'error');
+        updateSaveStatus(res.ok ? 'saved' : 'error');
       }
     },
-    [buildPayload, onAutoSave]
+    [buildPayload, onAutoSave, updateSaveStatus]
   );
 
   const scheduleSave = useCallback(
@@ -245,12 +253,12 @@ export function FullScreenTypeform({
       if (saveTimerRef.current) {
         window.clearTimeout(saveTimerRef.current);
       }
-      setSaveState('saving');
+      updateSaveStatus('saving');
       saveTimerRef.current = window.setTimeout(() => {
         performSave(overrides, includeSlugs);
       }, delayMs);
     },
-    [performSave]
+    [performSave, updateSaveStatus]
   );
 
   useEffect(() => {
@@ -476,144 +484,93 @@ export function FullScreenTypeform({
     scheduleSave(150, { chosenSlugs: next }, true);
   };
 
-  const firstName = (fullName || profile?.full_name || 'amigo(a)').trim().split(/\s+/)[0];
+  const firstName = (fullName || profile?.full_name || 'pesquisador(a)').trim().split(/\s+/)[0];
   const progressPct = ((step + 1) / TOTAL_STEPS) * 100;
+  const institutionalHint = isInstitutionalEmailHint(publicationEmail);
 
   return (
-    <div className="flex min-h-screen flex-col">
-      {/* Minimalist Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#E7DFD2] bg-[#FAF7F1]/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="sm:hidden">
-              <BrandLogo compact />
-            </div>
-            <div className="hidden sm:block">
-              <BrandLogo />
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 sm:gap-5">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold">
-              {saveState === 'saving' && <span className="text-[#6B655B]">Salvando...</span>}
-              {saveState === 'saved' && (
-                <span className="inline-flex items-center gap-1 text-[#4E6115]">
-                  <Check className="h-3.5 w-3.5 stroke-[3]" />
-                  <span>Salvo</span>
-                </span>
-              )}
-              {saveState === 'error' && (
-                <span className="text-[#7D3B23]">Erro ao salvar</span>
-              )}
-            </div>
-
-            <nav className="flex items-center gap-3 sm:gap-4 text-xs font-bold text-[#5C554C]">
-              <button
-                type="button"
-                onClick={async () => {
-                  await performSave();
-                  onNavigateResponses();
-                }}
-                className="inline-flex items-center gap-1 transition-colors hover:text-[#211F1C]"
-              >
-                <Users className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Respostas</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={async () => {
-                  await performSave();
-                  onNavigateCongresses();
-                }}
-                className="inline-flex items-center gap-1 transition-colors hover:text-[#211F1C]"
-              >
-                <Calendar className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Congressos</span>
-              </button>
-
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={onOpenInvites}
-                  className="inline-flex items-center gap-1 transition-colors hover:text-[#211F1C]"
-                >
-                  <KeyRound className="h-3.5 w-3.5 text-[#D49A4A]" />
-                  <span className="hidden sm:inline">Convites</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={onSignOut}
-                className="inline-flex items-center gap-1 text-[#7D3B23] hover:opacity-80"
-                title="Sair"
-                aria-label="Sair"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-              </button>
-            </nav>
-          </div>
-        </div>
-
-        <div className="h-1 w-full bg-[#EAE2D3]">
-          <motion.div
-            className="h-full bg-[#B7CC49]"
-            initial={false}
-            animate={{ width: `${progressPct}%` }}
-            transition={{ type: 'spring', stiffness: 220, damping: 28 }}
-          />
-        </div>
-      </header>
+    <div className="flex min-h-[calc(100vh-72px)] flex-col">
+      {/* Slim razor-thin progress line + live save indicator */}
+      <div className="w-full bg-[#EAE2D3]">
+        <motion.div
+          className="h-1 bg-[#B7CC49]"
+          initial={false}
+          animate={{ width: `${progressPct}%` }}
+          transition={{ type: 'spring', stiffness: 220, damping: 28 }}
+        />
+      </div>
 
       {/* Main Centered Typeform Canvas */}
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-5 py-10 sm:px-8 sm:py-14">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-5 py-9 sm:px-8 sm:py-12">
         <AnimatePresence mode="wait" custom={direction}>
           <motion.section
             key={step}
             custom={direction}
-            initial={{ opacity: 0, y: direction * 24 }}
+            initial={{ opacity: 0, y: direction * 22 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: direction * -24 }}
+            exit={{ opacity: 0, y: direction * -22 }}
             transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-            className="w-full space-y-7"
+            className="w-full space-y-6"
           >
-            <div className="flex items-center gap-2.5 text-xs font-extrabold uppercase tracking-wider text-[#5A6D1F]">
-              <span className="tabular-nums text-[#211F1C]">
-                {String(step + 1).padStart(2, '0')} / {String(TOTAL_STEPS).padStart(2, '0')}
-              </span>
-              <span className="h-1 w-1 rounded-full bg-[#211F1C]/40" />
-              <span>{STEP_META[step].eyebrow}</span>
+            <div className="flex items-center justify-between gap-2 text-xs font-extrabold uppercase tracking-wider text-[#5A6D1F]">
+              <div className="flex items-center gap-2.5">
+                <span className="tabular-nums text-[#211F1C]">
+                  {String(step + 1).padStart(2, '0')} / {String(TOTAL_STEPS).padStart(2, '0')}
+                </span>
+                <span className="h-1 w-1 rounded-full bg-[#211F1C]/40" />
+                <span>{STEP_META[step].eyebrow}</span>
+              </div>
+
+              {saveState !== 'idle' && (
+                <span
+                  className={`inline-flex items-center gap-1 text-[11px] font-bold normal-case ${
+                    saveState === 'error'
+                      ? 'text-[#7D3B23]'
+                      : saveState === 'saved'
+                        ? 'text-[#4E6115]'
+                        : 'text-[#6B655B]'
+                  }`}
+                >
+                  {saveState === 'saving' && 'Salvando...'}
+                  {saveState === 'saved' && (
+                    <>
+                      <Check className="h-3.5 w-3.5 stroke-[3]" />
+                      <span>Salvo</span>
+                    </>
+                  )}
+                  {saveState === 'error' && 'Erro ao salvar'}
+                </span>
+              )}
             </div>
 
-            {/* STEP 0: Welcome & Quick Identity */}
+            {/* STEP 0: Identificação & E-mail Oficial de Publicações */}
             {step === 0 && (
-              <div className="space-y-7">
+              <div className="space-y-6">
                 <div>
                   <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#211F1C]">
-                    Oi, {firstName}!
+                    Olá, {firstName}.
                   </h1>
-                  <p className="mt-3 max-w-xl text-base leading-relaxed text-[#5C554C]">
-                    Somos um grupo de ~15 amigos começando a estruturar nossas frentes de escrita.
-                    Responda no seu ritmo — cada clique fica salvo na hora para depois montarmos os
-                    grupos juntos.
+                  <p className="mt-2.5 max-w-xl text-sm sm:text-base leading-relaxed text-[#5C554C]">
+                    Este mapeamento técnico orienta a formação das células de escrita e a alocação
+                    de competências do <strong>Cachaça Research Group</strong>. Cada resposta é
+                    salva automaticamente.
                   </p>
                 </div>
 
+                {/* Dados nominais do convite */}
                 <div className="rounded-3xl border-2 border-[#211F1C] bg-white p-5 shadow-[4px_4px_0px_#211F1C]">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="text-[11px] font-bold uppercase tracking-wider text-[#6B655B]">
-                        Seus dados do convite
+                        Identificação do pesquisador
                       </div>
                       {!editingIdentity && (
                         <div className="mt-1.5 space-y-0.5 text-sm text-[#211F1C]">
                           <div className="font-display text-base font-extrabold">
-                            {fullName || 'Sem nome preenchido'}
+                            {fullName || 'Nome não informado'}
                           </div>
                           <div className="text-[#5C554C]">
-                            {[institution, whatsapp].filter(Boolean).join(' · ') ||
-                              'Clique em editar para completar instituição e WhatsApp'}
+                            {institution || 'Clique em editar para informar instituição'}
                           </div>
                         </div>
                       )}
@@ -630,8 +587,10 @@ export function FullScreenTypeform({
 
                   {editingIdentity && (
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                      <div className="sm:col-span-2">
-                        <label className="mb-1 block text-xs font-bold text-[#211F1C]">Nome</label>
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-[#211F1C]">
+                          Nome completo (como constará nos artigos)
+                        </label>
                         <input
                           type="text"
                           value={fullName}
@@ -645,7 +604,7 @@ export function FullScreenTypeform({
                       </div>
                       <div>
                         <label className="mb-1 block text-xs font-bold text-[#211F1C]">
-                          Instituição
+                          Instituição de vínculo
                         </label>
                         <input
                           type="text"
@@ -655,33 +614,65 @@ export function FullScreenTypeform({
                             setInstitution(v);
                             scheduleSave(450, { institution: v });
                           }}
-                          placeholder="Ex.: FMUSP, UNIFESP..."
-                          className="w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 py-2 text-sm focus:border-[#211F1C] focus:bg-white focus:outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label className="mb-1 block text-xs font-bold text-[#211F1C]">
-                          WhatsApp
-                        </label>
-                        <input
-                          type="text"
-                          value={whatsapp}
-                          onChange={(e) => {
-                            const v = e.target.value;
-                            setWhatsapp(v);
-                            scheduleSave(450, { whatsapp: v });
-                          }}
-                          placeholder="(11) 99999-9999"
+                          placeholder="Ex.: FMUSP, UNIFESP, UNICAMP..."
                           className="w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 py-2 text-sm focus:border-[#211F1C] focus:bg-white focus:outline-none"
                         />
                       </div>
                     </div>
                   )}
+
+                  {/* E-mail Oficial de Publicações + ORCID */}
+                  <div className="mt-4 grid gap-3.5 border-t border-[#EFE8DA] pt-4 sm:grid-cols-3">
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 flex items-center gap-1.5 text-xs font-extrabold text-[#211F1C]">
+                        <Mail className="h-3.5 w-3.5 text-[#5A6D1F]" />
+                        <span>E-mail oficial para publicações e submissões *</span>
+                      </label>
+                      <input
+                        type="email"
+                        value={publicationEmail}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setPublicationEmail(v);
+                          scheduleSave(450, { publicationEmail: v });
+                        }}
+                        placeholder="ex.: seu.nome.med@gmail.com"
+                        className="w-full rounded-xl border-2 border-[#211F1C]/40 bg-[#FAF7F1] px-3.5 py-2.5 text-sm font-medium text-[#211F1C] focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                      />
+                      <p className="mt-1.5 text-[11px] leading-relaxed text-[#5C554C]">
+                        Informe preferencialmente um <strong>e-mail pessoal não institucional</strong>{' '}
+                        (ex.: Gmail) para agilidade nas notificações de coautoria, ScholarOne,
+                        PROSPERO e entregas editoriais sem risco de expiração de vínculo.
+                      </p>
+                      {institutionalHint && (
+                        <div className="mt-1.5 rounded-xl border border-[#D49A4A] bg-[#FDF6E9] px-3 py-1.5 text-[11px] font-semibold text-[#7A4F16]">
+                          Domínio institucional detectado — recomendamos um e-mail pessoal contínuo
+                          para maior agilidade nos envios e portais de revistas.
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-[#211F1C]">
+                        ORCID iD (opcional)
+                      </label>
+                      <input
+                        type="text"
+                        value={q.orcid}
+                        onChange={(e) => updateQ({ orcid: e.target.value }, false)}
+                        placeholder="0000-0000-0000-0000"
+                        className="w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 py-2.5 font-mono text-xs text-[#211F1C] focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                      />
+                      <p className="mt-1.5 text-[11px] text-[#6B655B]">
+                        Identificador único exigido pela maioria dos periódicos indexados.
+                      </p>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="space-y-2.5">
                   <div className="text-sm font-bold text-[#211F1C]">
-                    Em que fase você está agora?
+                    Estágio acadêmico / profissional atual
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {ACADEMIC_STAGES.map((stage) => {
@@ -710,15 +701,15 @@ export function FullScreenTypeform({
               </div>
             )}
 
-            {/* STEP 1: Intentions */}
+            {/* STEP 1: Objectives / Intentions */}
             {step === 1 && (
               <div className="space-y-6">
                 <div>
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    O que mais te motiva a entrar nessa com a gente?
+                    Quais são seus objetivos principais dentro do grupo?
                   </h1>
                   <p className="mt-2 text-sm text-[#5C554C]">
-                    Pode marcar quantas opções fizerem sentido pra você hoje.
+                    Selecione todas as frentes alinhadas à sua meta científica para este ciclo.
                   </p>
                 </div>
 
@@ -768,11 +759,11 @@ export function FullScreenTypeform({
               <div className="space-y-5">
                 <div>
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    Quais áreas ou temas fazem seu olho brilhar?
+                    Quais áreas e especialidades você tem interesse prioritário em pesquisar?
                   </h1>
                   <p className="mt-2 text-sm text-[#5C554C]">
-                    Marque o que você <strong>curte</strong> pesquisar. Se não estiver na lista,
-                    adicione logo abaixo.
+                    Selecione as temáticas em que deseja compor células de escrita ou adicione temas
+                    específicos.
                   </p>
                 </div>
 
@@ -783,7 +774,7 @@ export function FullScreenTypeform({
                       type="text"
                       value={likedSearch}
                       onChange={(e) => setLikedSearch(e.target.value)}
-                      placeholder="Buscar especialidade (ex.: Cardiologia, IA, Neuro)..."
+                      placeholder="Buscar especialidade (ex.: Cardiologia, IA, Neurologia)..."
                       className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white py-2.5 pl-10 pr-4 text-sm focus:border-[#211F1C] focus:outline-none"
                     />
                   </div>
@@ -807,7 +798,7 @@ export function FullScreenTypeform({
                       className="inline-flex items-center gap-1 rounded-2xl border-2 border-[#211F1C] bg-[#F3D2A2] px-3.5 text-xs font-extrabold text-[#211F1C] hover:bg-[#EFC384]"
                     >
                       <Plus className="h-4 w-4" />
-                      <span>Add</span>
+                      <span>Adicionar</span>
                     </button>
                   </div>
                 </div>
@@ -815,7 +806,7 @@ export function FullScreenTypeform({
                 {likedAreas.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5 text-xs">
                     <span className="font-bold text-[#4E6115]">
-                      Curtidas ({likedAreas.length}):
+                      Selecionadas ({likedAreas.length}):
                     </span>
                     {likedAreas.map((a) => (
                       <button
@@ -860,11 +851,11 @@ export function FullScreenTypeform({
               <div className="space-y-5">
                 <div>
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    E o que você definitivamente NÃO quer pesquisar?
+                    Quais áreas você prefere excluir das suas alocações?
                   </h1>
                   <p className="mt-2 text-sm text-[#5C554C]">
-                    Sem filtro mesmo — saber o que cada um prefere evitar ajuda muito na hora de
-                    formar duplas e trios afinados.
+                    Registrar restrições explícitas evita direcionamentos incompatíveis durante a
+                    montagem das células de escrita.
                   </p>
                 </div>
 
@@ -875,7 +866,7 @@ export function FullScreenTypeform({
                       type="text"
                       value={dislikedSearch}
                       onChange={(e) => setDislikedSearch(e.target.value)}
-                      placeholder="Filtrar áreas para evitar..."
+                      placeholder="Filtrar áreas a evitar..."
                       className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white py-2.5 pl-10 pr-4 text-sm focus:border-[#211F1C] focus:outline-none"
                     />
                   </div>
@@ -899,7 +890,7 @@ export function FullScreenTypeform({
                       className="inline-flex items-center gap-1 rounded-2xl border-2 border-[#211F1C] bg-[#F6DFD5] px-3.5 text-xs font-extrabold text-[#7D3B23] hover:bg-[#F0CFC0]"
                     >
                       <Plus className="h-4 w-4" />
-                      <span>Add</span>
+                      <span>Adicionar</span>
                     </button>
                   </div>
                 </div>
@@ -907,7 +898,7 @@ export function FullScreenTypeform({
                 {dislikedAreas.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5 text-xs">
                     <span className="font-bold text-[#7D3B23]">
-                      Passo longe ({dislikedAreas.length}):
+                      Exclusões ({dislikedAreas.length}):
                     </span>
                     {dislikedAreas.map((a) => (
                       <button
@@ -952,11 +943,11 @@ export function FullScreenTypeform({
               <div className="space-y-5">
                 <div>
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    Que tipos de trabalho você curte ou prefere evitar?
+                    Quais delineamentos metodológicos você prioriza ou prefere evitar?
                   </h1>
                   <p className="mt-2 text-sm text-[#5C554C]">
-                    Toque rápido em <strong>Curto</strong> ou <strong>Não curto</strong> nos que
-                    tiver opinião formada (o resto fica neutro).
+                    Marque <strong>Curto</strong> ou <strong>Não curto</strong> nos formatos em que
+                    possui posição definida.
                   </p>
                 </div>
 
@@ -1017,10 +1008,11 @@ export function FullScreenTypeform({
               <div className="space-y-5">
                 <div>
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    Como você descreveria sua experiência hoje com pesquisa?
+                    Qual seu nível atual de experiência em produção científica?
                   </h1>
                   <p className="mt-2 text-sm text-[#5C554C]">
-                    Serve para equilibrarmos quem já tem prática com quem quer aprender do zero.
+                    Permite balancear pesquisadores experientes e membros em capacitação na mesma
+                    célula.
                   </p>
                 </div>
 
@@ -1063,83 +1055,105 @@ export function FullScreenTypeform({
 
                 <div>
                   <label className="mb-1.5 block text-xs font-bold text-[#211F1C]">
-                    Já publicou, submeteu ou participou de algo? Conta rapidinho (opcional)
+                    Síntese de publicações, submissões ou projetos anteriores (opcional)
                   </label>
                   <input
                     type="text"
                     value={q.past_experience_note}
                     onChange={(e) => updateQ({ past_experience_note: e.target.value }, false)}
-                    placeholder="Ex.: Ajudei em 1 revisão narrativa na liga ou fiz pôster no congresso da faculdade..."
+                    placeholder="Ex.: Coautoria em revisão narrativa e apresentação em congresso nacional..."
                     className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white px-4 py-2.5 text-sm focus:border-[#211F1C] focus:outline-none"
                   />
                 </div>
               </div>
             )}
 
-            {/* STEP 6: Skills — Já faço vs Quero aprender */}
+            {/* STEP 6: 6-Phase Competency Matrix — Já executo vs Quero desenvolver */}
             {step === 6 && (
               <div className="space-y-5">
                 <div>
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    Onde você já se vira — e o que quer aprender?
+                    Competências por fase do manuscrito: o que já executa e o que quer desenvolver?
                   </h1>
                   <p className="mt-2 text-sm text-[#5C554C]">
-                    Assim a gente combina quem já domina uma etapa com quem quer aprender junto.
+                    Estruturado nas 6 fases reais da esteira científica para identificar cobertura
+                    técnica, pares de mentoria e eventuais gargalos do grupo.
                   </p>
                 </div>
 
-                <div className="divide-y divide-[#E7DFD2] overflow-hidden rounded-3xl border-2 border-[#211F1C] bg-white shadow-[4px_4px_0px_#211F1C]">
-                  {SKILLS_OPTIONS.map((skill) => {
-                    const has = q.skills_have.includes(skill);
-                    const wants = q.skills_want_to_learn.includes(skill);
-                    return (
-                      <div
-                        key={skill}
-                        className="flex flex-col justify-between gap-2 px-4 py-3 sm:flex-row sm:items-center"
-                      >
-                        <span className="text-sm font-semibold text-[#211F1C]">{skill}</span>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <motion.button
-                            whileTap={{ scale: 0.94 }}
-                            type="button"
-                            onClick={() => toggleSkillMode(skill, 'have')}
-                            className={`rounded-xl border-2 px-3 py-1 text-xs font-extrabold transition-all ${
-                              has
-                                ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
-                                : 'border-[#E4DDD0] bg-[#FAF7F1] text-[#5C554C] hover:border-[#211F1C]'
-                            }`}
-                          >
-                            Já faço
-                          </motion.button>
-                          <motion.button
-                            whileTap={{ scale: 0.94 }}
-                            type="button"
-                            onClick={() => toggleSkillMode(skill, 'want')}
-                            className={`rounded-xl border-2 px-3 py-1 text-xs font-extrabold transition-all ${
-                              wants
-                                ? 'border-[#211F1C] bg-[#F3D2A2] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
-                                : 'border-[#E4DDD0] bg-[#FAF7F1] text-[#5C554C] hover:border-[#211F1C]'
-                            }`}
-                          >
-                            Quero aprender
-                          </motion.button>
-                        </div>
+                <div className="space-y-4">
+                  {PIPELINE_COMPETENCY_GROUPS.map((group) => (
+                    <div
+                      key={group.phaseNumber}
+                      className="overflow-hidden rounded-3xl border-2 border-[#211F1C] bg-white shadow-[4px_4px_0px_#211F1C]"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7DFD2] bg-[#FDF6E9] px-4 py-2.5">
+                        <span className="font-display text-xs font-extrabold text-[#211F1C]">
+                          {group.phaseTitle}
+                        </span>
+                        <span className="font-mono text-[10px] font-bold text-[#6B655B]">
+                          {group.standardRef}
+                        </span>
                       </div>
-                    );
-                  })}
+
+                      <div className="divide-y divide-[#EFE8DA]">
+                        {group.skills.map((skill) => {
+                          const has = q.skills_have.includes(skill);
+                          const wants = q.skills_want_to_learn.includes(skill);
+                          return (
+                            <div
+                              key={skill}
+                              className="flex flex-col justify-between gap-2 px-4 py-3 sm:flex-row sm:items-center"
+                            >
+                              <span className="text-xs sm:text-sm font-semibold text-[#211F1C]">
+                                {skill}
+                              </span>
+                              <div className="flex shrink-0 items-center gap-2">
+                                <motion.button
+                                  whileTap={{ scale: 0.94 }}
+                                  type="button"
+                                  onClick={() => toggleSkillMode(skill, 'have')}
+                                  className={`rounded-xl border-2 px-3 py-1 text-xs font-extrabold transition-all ${
+                                    has
+                                      ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
+                                      : 'border-[#E4DDD0] bg-[#FAF7F1] text-[#5C554C] hover:border-[#211F1C]'
+                                  }`}
+                                >
+                                  Já executo
+                                </motion.button>
+                                <motion.button
+                                  whileTap={{ scale: 0.94 }}
+                                  type="button"
+                                  onClick={() => toggleSkillMode(skill, 'want')}
+                                  className={`rounded-xl border-2 px-3 py-1 text-xs font-extrabold transition-all ${
+                                    wants
+                                      ? 'border-[#211F1C] bg-[#F3D2A2] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
+                                      : 'border-[#E4DDD0] bg-[#FAF7F1] text-[#5C554C] hover:border-[#211F1C]'
+                                  }`}
+                                >
+                                  Quero desenvolver
+                                </motion.button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
 
-            {/* STEP 7: Preferred Roles */}
+            {/* STEP 7: Preferred Cell Roles (CRediT) */}
             {step === 7 && (
               <div className="space-y-5">
                 <div>
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    Dentro de um grupo de 3 a 5 amigos, qual parte você prefere puxar?
+                    Em uma célula de 3 a 5 pesquisadores, quais papéis CRediT você prefere
+                    assumir?
                   </h1>
                   <p className="mt-2 text-sm text-[#5C554C]">
-                    Marque as funções onde você se sente mais confortável ou animado(a).
+                    Selecione as funções em que entrega maior contribuição intelectual e operacional.
                   </p>
                 </div>
 
@@ -1172,10 +1186,11 @@ export function FullScreenTypeform({
               <div className="space-y-6">
                 <div>
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    Sendo 100% sincero(a): quanto tempo cabe na sua semana?
+                    Qual sua disponibilidade semanal realista para projetos científicos?
                   </h1>
                   <p className="mt-2 text-sm text-[#5C554C]">
-                    Sem pressão — saber a rotina real evita combinar prazos impossíveis.
+                    Dimensionar prazos à rotina clínica/acadêmica garante previsibilidade nas
+                    entregas.
                   </p>
                 </div>
 
@@ -1220,7 +1235,7 @@ export function FullScreenTypeform({
 
                 <div className="space-y-2.5">
                   <div className="text-xs font-extrabold uppercase tracking-wider text-[#6B655B]">
-                    Como você funciona melhor no dia a dia?
+                    Cadência e dinâmica de trabalho preferidas
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {PACE_OPTIONS.map((p) => {
@@ -1251,11 +1266,11 @@ export function FullScreenTypeform({
               <div className="space-y-5">
                 <div>
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    O que você já tem de possibilidade prática hoje?
+                    Quais recursos, acessos ou possibilidades você possui atualmente?
                   </h1>
                   <p className="mt-2 text-sm text-[#5C554C]">
-                    Um orientador acessível, casos no hospital ou acesso a bases podem destravar
-                    vários projetos do grupo.
+                    Casuísticas hospitalares, orientadores docentes ou bases assinadas ampliam a
+                    capacidade de execução do grupo.
                   </p>
                 </div>
 
@@ -1291,28 +1306,28 @@ export function FullScreenTypeform({
 
                 <div>
                   <label className="mb-1.5 block text-xs font-bold text-[#211F1C]">
-                    Quer detalhar algum orientador, ambulatório, liga ou banco de dados? (opcional)
+                    Detalhamento de preceptores, serviços, bases de dados ou ligas (opcional)
                   </label>
                   <textarea
                     rows={3}
                     value={q.resources_note}
                     onChange={(e) => updateQ({ resources_note: e.target.value }, false)}
-                    placeholder="Ex.: Tenho contato com um preceptor de UTI aberto a coorientar estudos observacionais..."
+                    placeholder="Ex.: Acesso institucional ao Embase/Web of Science e contato com preceptor de terapia intensiva..."
                     className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white p-3.5 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:outline-none"
                   />
                 </div>
               </div>
             )}
 
-            {/* STEP 10: Pet Peeves / Group Agreements */}
+            {/* STEP 10: Governance / Pet Peeves */}
             {step === 10 && (
               <div className="space-y-5">
                 <div>
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    O que mais te desanima em um grupo de pesquisa?
+                    Quais falhas operacionais você considera críticas para evitar no grupo?
                   </h1>
                   <p className="mt-2 text-sm text-[#5C554C]">
-                    Alinhar isso cedo protege a amizade e mantém todo mundo engajado.
+                    Define os acordos de governança e critérios de permanência em cada célula.
                   </p>
                 </div>
 
@@ -1339,13 +1354,13 @@ export function FullScreenTypeform({
 
                 <div>
                   <label className="mb-1.5 block text-xs font-bold text-[#211F1C]">
-                    Mais algum combinado importante pra você? (opcional)
+                    Observações sobre combinados de autoria ou fluxo (opcional)
                   </label>
                   <textarea
                     rows={2}
                     value={q.pet_peeves_note}
                     onChange={(e) => updateQ({ pet_peeves_note: e.target.value }, false)}
-                    placeholder="Ex.: Definir ordem de autoria antes de começar a escrever..."
+                    placeholder="Ex.: Pactuar critérios ICMJE e ordem preliminar de autoria antes da fase de extração..."
                     className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white p-3.5 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:outline-none"
                   />
                 </div>
@@ -1357,11 +1372,10 @@ export function FullScreenTypeform({
               <div className="space-y-5">
                 <div>
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    E sobre congressos: o que faz sentido pra você?
+                    Estratégia para congressos médicos e apresentações
                   </h1>
                   <p className="mt-2 text-sm text-[#5C554C]">
-                    Ajuda a saber quem quer mirar submissão + viagem e quem prefere focar só em
-                    artigos ou eventos online.
+                    Orienta a priorização de eventos para submissão de resumos e apresentação oral.
                   </p>
                 </div>
 
@@ -1483,8 +1497,8 @@ export function FullScreenTypeform({
                   >
                     <span>
                       {showCongressSuggestions
-                        ? 'Ocultar congressos sugeridos'
-                        : `Opcional: já marcar congressos do calendário (${suggestedCongresses.length} compatíveis)`}
+                        ? 'Ocultar congressos compatíveis'
+                        : `Opcional: pré-selecionar congressos compatíveis (${suggestedCongresses.length})`}
                     </span>
                     <ChevronDown
                       className={`h-3.5 w-3.5 transition-transform ${
@@ -1497,8 +1511,8 @@ export function FullScreenTypeform({
                     <div className="mt-3 max-h-60 space-y-2 overflow-y-auto pr-1">
                       {suggestedCongresses.length === 0 ? (
                         <div className="rounded-2xl border border-[#DDD4C4] bg-white p-3 text-xs text-[#6B655B]">
-                          Nenhum evento exato para essa combinação — você pode explorar a lista
-                          completa na aba Congressos depois.
+                          Nenhum evento exato para os filtros selecionados. Utilize a aba Congressos
+                          para explorar todo o calendário.
                         </div>
                       ) : (
                         suggestedCongresses.map((c) => {
@@ -1554,58 +1568,55 @@ export function FullScreenTypeform({
               </div>
             )}
 
-            {/* STEP 12: Open-ended ideas */}
+            {/* STEP 12: Open-ended proposals */}
             {step === 12 && (
               <div className="space-y-5">
                 <div>
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    Agora sem caixinhas — solta suas ideias reais
+                    Propostas abertas, perguntas clínicas e linhas no radar
                   </h1>
                   <p className="mt-2 text-sm text-[#5C554C]">
-                    Essas respostas abertas costumam ser o melhor insumo para formar os grupos.
-                    Tudo aqui é salvo automaticamente enquanto você digita.
+                    Essas contribuições orientam diretamente a abertura das primeiras células e o
+                    Feed do Grupo. Salvamento contínuo durante a digitação.
                   </p>
                 </div>
 
                 <div className="space-y-4">
                   <div>
                     <label className="mb-1.5 block text-xs font-extrabold text-[#211F1C]">
-                      1. Temas específicos ou perguntas clínicas que você adoraria transformar em
-                      artigo
+                      1. Perguntas clínicas ou hipóteses que gostaria de estruturar em manuscrito
                     </label>
                     <textarea
                       rows={3}
                       value={q.dream_topics}
                       onChange={(e) => updateQ({ dream_topics: e.target.value }, false)}
-                      placeholder="Ex.: Uso de IA em triagem de RX de tórax, manejo de dor crônica pós-operatória, saúde mental no internato..."
+                      placeholder="Ex.: Validação de modelos de IA em radiografia torácica na emergência, manejo multimodal de dor crônica..."
                       className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white p-3.5 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:outline-none"
                     />
                   </div>
 
                   <div>
                     <label className="mb-1.5 block text-xs font-extrabold text-[#211F1C]">
-                      2. Algum congresso, revista, caso ou ideia de projeto que você já tem no
-                      radar?
+                      2. Projetos em andamento, séries de casos ou congressos-alvo no radar
                     </label>
                     <textarea
                       rows={2}
                       value={q.radar_projects}
                       onChange={(e) => updateQ({ radar_projects: e.target.value }, false)}
-                      placeholder="Ex.: Tenho 2 casos clínicos interessantes guardados ou queria submeter algo para a JPR / CBC 2027..."
+                      placeholder="Ex.: Série de casos cirúrgicos com aprovação ética encaminhada ou interesse em submissão para JPR/CBC..."
                       className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white p-3.5 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:outline-none"
                     />
                   </div>
 
                   <div>
                     <label className="mb-1.5 block text-xs font-extrabold text-[#211F1C]">
-                      3. Como seria o grupo perfeito pra você? Algo mais que a galera precisa
-                      saber?
+                      3. Restrições de calendário ou sugestões para o funcionamento das células
                     </label>
                     <textarea
                       rows={2}
                       value={q.ideal_group_vision}
                       onChange={(e) => updateQ({ ideal_group_vision: e.target.value }, false)}
-                      placeholder="Ex.: Prova de residência em novembro, férias livres em julho, fluência em inglês/espanhol..."
+                      placeholder="Ex.: Provas de residência em novembro, fluência em língua inglesa/espanhola, janelas livres..."
                       className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white p-3.5 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:outline-none"
                     />
                   </div>
@@ -1618,53 +1629,21 @@ export function FullScreenTypeform({
               <div className="space-y-6">
                 <div>
                   <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#211F1C]">
-                    Tudo salvo, {firstName}!
+                    Cadastro metodológico concluído, {firstName}.
                   </h1>
                   <p className="mt-2 text-sm sm:text-base text-[#5C554C]">
-                    Suas respostas já estão registradas para cruzarmos com o restante da galera e
-                    montarmos os primeiros grupos. Você pode voltar e ajustar qualquer resposta
-                    quando quiser.
+                    Seus dados já integram a matriz de competências e o diretório oficial de
+                    pesquisadores do grupo. É possível retornar a qualquer etapa para atualização.
                   </p>
                 </div>
 
                 <div className="grid gap-3 rounded-3xl border-2 border-[#211F1C] bg-white p-5 shadow-[5px_5px_0px_#211F1C] sm:grid-cols-2">
                   <div>
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#4E6115]">
-                      Curto pesquisar ({likedAreas.length})
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#6B655B]">
+                      E-mail Oficial para Publicações
                     </div>
-                    <div className="mt-1.5 flex flex-wrap gap-1">
-                      {likedAreas.length > 0 ? (
-                        likedAreas.map((a) => (
-                          <span
-                            key={a}
-                            className="rounded-full bg-[#F2F6DF] px-2.5 py-0.5 text-xs font-bold text-[#211F1C] ring-1 ring-[#211F1C]/20"
-                          >
-                            {a}
-                          </span>
-                        ))
-                      ) : (
-                        <span className="text-xs text-[#8E8679]">Ainda não selecionado</span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#7D3B23]">
-                      Prefiro evitar ({dislikedAreas.length})
-                    </div>
-                    <div className="mt-1.5 flex flex-wrap gap-1">
-                      {dislikedAreas.length > 0 ? (
-                        dislikedAreas.map((a) => (
-                          <span
-                            key={a}
-                            className="rounded-full bg-[#F6DFD5] px-2.5 py-0.5 text-xs font-bold text-[#7D3B23]"
-                          >
-                            {a}
-                          </span>
-                        ))
-                      ) : (
-                        <span className="text-xs text-[#8E8679]">Sem vetos marcados</span>
-                      )}
+                    <div className="mt-1 font-mono text-xs font-bold text-[#211F1C]">
+                      {publicationEmail || 'Não informado'}
                     </div>
                   </div>
 
@@ -1679,20 +1658,49 @@ export function FullScreenTypeform({
                   </div>
 
                   <div>
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#6B655B]">
-                      Formatos favoritos
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#4E6115]">
+                      Áreas de interesse ({likedAreas.length})
                     </div>
-                    <div className="mt-1 text-xs font-semibold text-[#211F1C]">
-                      {q.study_types_liked.length > 0
-                        ? q.study_types_liked.join(', ')
-                        : 'Não informado'}
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {likedAreas.length > 0 ? (
+                        likedAreas.map((a) => (
+                          <span
+                            key={a}
+                            className="rounded-full bg-[#F2F6DF] px-2.5 py-0.5 text-xs font-bold text-[#211F1C] ring-1 ring-[#211F1C]/20"
+                          >
+                            {a}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-xs text-[#8E8679]">Não selecionado</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#7D3B23]">
+                      Áreas excluídas ({dislikedAreas.length})
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {dislikedAreas.length > 0 ? (
+                        dislikedAreas.map((a) => (
+                          <span
+                            key={a}
+                            className="rounded-full bg-[#F6DFD5] px-2.5 py-0.5 text-xs font-bold text-[#7D3B23]"
+                          >
+                            {a}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-xs text-[#8E8679]">Nenhuma restrição</span>
+                      )}
                     </div>
                   </div>
 
                   {q.dream_topics.trim() && (
                     <div className="sm:col-span-2 border-t border-[#EFE8DA] pt-3">
                       <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#6B655B]">
-                        Ideias de temas
+                        Propostas e perguntas registradas
                       </div>
                       <p className="mt-1 text-xs leading-relaxed text-[#211F1C]">
                         {q.dream_topics}
@@ -1705,21 +1713,30 @@ export function FullScreenTypeform({
                   <motion.button
                     whileTap={{ scale: 0.97 }}
                     type="button"
-                    onClick={onNavigateResponses}
+                    onClick={onNavigateFeed}
                     className="inline-flex items-center gap-2 rounded-2xl border-2 border-[#211F1C] bg-[#B7CC49] px-5 py-3 text-sm font-extrabold text-[#211F1C] shadow-[4px_4px_0px_#211F1C] hover:bg-[#A8BE38]"
                   >
-                    <Users className="h-4 w-4" />
-                    <span>Ver respostas do grupo</span>
+                    <Rss className="h-4 w-4" />
+                    <span>Acessar Feed do Grupo</span>
                     <ArrowRight className="h-4 w-4" />
                   </motion.button>
 
                   <button
                     type="button"
-                    onClick={() => goToStep(0)}
+                    onClick={onNavigateResponses}
                     className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-[#211F1C] bg-white px-4 py-3 text-xs font-bold text-[#211F1C] hover:bg-[#FDF6E9]"
                   >
+                    <Users className="h-3.5 w-3.5" />
+                    <span>Matriz &amp; Respostas</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => goToStep(0)}
+                    className="inline-flex items-center gap-1.5 rounded-2xl px-3 py-3 text-xs font-bold text-[#5C554C] hover:text-[#211F1C]"
+                  >
                     <Pencil className="h-3.5 w-3.5" />
-                    <span>Revisar respostas</span>
+                    <span>Revisar etapas</span>
                   </button>
 
                   <button
@@ -1728,7 +1745,7 @@ export function FullScreenTypeform({
                     className="inline-flex items-center gap-1.5 rounded-2xl px-3 py-3 text-xs font-bold text-[#5C554C] hover:text-[#211F1C]"
                   >
                     <Calendar className="h-3.5 w-3.5" />
-                    <span>Explorar congressos</span>
+                    <span>Congressos</span>
                   </button>
                 </div>
               </div>
@@ -1810,7 +1827,7 @@ export function FullScreenTypeform({
                 className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] px-4 py-2 text-xs font-extrabold text-[#211F1C] shadow-[3px_3px_0px_#211F1C] hover:bg-[#A8BE38]"
               >
                 <span>
-                  {step === 0 ? 'Começar' : step === TOTAL_STEPS - 2 ? 'Concluir' : 'Continuar'}
+                  {step === 0 ? 'Avançar' : step === TOTAL_STEPS - 2 ? 'Concluir' : 'Continuar'}
                 </span>
                 {step === TOTAL_STEPS - 2 ? (
                   <Check className="h-3.5 w-3.5 stroke-[3]" />
@@ -1825,7 +1842,7 @@ export function FullScreenTypeform({
                 onClick={onNavigateResponses}
                 className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#211F1C] px-4 py-2 text-xs font-extrabold text-[#FAF7F1] shadow-[3px_3px_0px_#B7CC49] hover:bg-[#35322D]"
               >
-                <span>Ver grupo</span>
+                <span>Ver matriz do grupo</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </motion.button>
             )}

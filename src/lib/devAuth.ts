@@ -1,4 +1,6 @@
 import type {
+  FeedPostCategory,
+  GroupFeedPost,
   InterestLevel,
   InviteToken,
   MemberCongressInterest,
@@ -14,12 +16,13 @@ export const DEV_TEST_EMAIL = 'teste@teste.com';
 export const DEV_TEST_PASSWORD = 'teste';
 export const DEV_USER_ID = '00000000-0000-4000-8000-000000000001';
 
-const KEY_VERSION = 'drg_dev_version';
-const CURRENT_VERSION = '2';
+const KEY_VERSION = 'crg_dev_version';
+const CURRENT_VERSION = '3';
 const KEY_SESSION = 'drg_dev_session';
-const KEY_PROFILES = 'drg_dev_profiles';
-const KEY_INTERESTS = 'drg_dev_interests';
-const KEY_INVITES = 'drg_dev_invites';
+const KEY_PROFILES = 'crg_dev_profiles';
+const KEY_INTERESTS = 'crg_dev_interests';
+const KEY_INVITES = 'crg_dev_invites';
+const KEY_FEED = 'crg_dev_feed';
 
 export interface AppSession {
   user: {
@@ -37,7 +40,8 @@ export function normalizeProfile(raw: Partial<MemberProfile> & { user_id: string
   return {
     user_id: raw.user_id,
     email: raw.email || '',
-    full_name: raw.full_name || 'Membro',
+    publication_email: raw.publication_email ?? null,
+    full_name: raw.full_name || 'Pesquisador(a)',
     role: raw.role === 'admin' ? 'admin' : 'member',
     academic_stage: raw.academic_stage ?? null,
     institution: raw.institution ?? null,
@@ -65,11 +69,12 @@ function seedDefaultData(): void {
     {
       user_id: DEV_USER_ID,
       email: DEV_TEST_EMAIL,
+      publication_email: null,
       full_name: 'Pesquisador Teste (Admin)',
       role: 'admin',
       academic_stage: null,
-      institution: 'Destilaria Research Group',
-      whatsapp: '(11) 99999-0000',
+      institution: 'Cachaça Research Group',
+      whatsapp: null,
       areas_of_interest: [],
       disliked_areas: [],
       preferred_modalities: [],
@@ -85,50 +90,69 @@ function seedDefaultData(): void {
     },
     {
       user_id: DEMO_COLLEAGUE_1,
-      email: 'helena.costa@destilaria.org',
-      full_name: 'Helena Costa',
+      email: 'helena.costa@fm.usp.br',
+      publication_email: 'helena.costa.neuro@gmail.com',
+      full_name: 'Dra. Helena Costa',
       role: 'member',
       academic_stage: 'Pós-graduação / Mestrado / Doutorado',
       institution: 'FMUSP',
-      whatsapp: '(11) 97777-4321',
+      whatsapp: null,
       areas_of_interest: ['Neurologia', 'Psiquiatria', 'Medicina da Dor', 'Inteligência Artificial em Saúde'],
       disliked_areas: ['Ortopedia e Traumatologia', 'Cirurgia Plástica'],
       preferred_modalities: ['presencial', 'online'],
       preferred_scopes: ['nacional'],
       preferred_years: ['2027'],
-      research_goals: ['Revisão sistemática com meta-análise', 'Apresentar em congressos'],
+      research_goals: ['Revisão sistemática com meta-análise', 'Submeter e apresentar em congressos'],
       questionnaire_data: {
-        intentions: ['Publicar artigos para currículo / residência', 'Aprender metodologia científica na prática'],
+        orcid: '0000-0002-1825-0097',
+        intentions: [
+          'Publicação contínua em periódicos revisados por pares',
+          'Domínio prático de metodologia científica e bioestatística',
+        ],
         study_types_liked: [
           'Revisão sistemática com meta-análise',
           'Estudo observacional com dados hospitalares',
-          'Estudo qualitativo / questionário',
+          'Estudo transversal / inquérito estruturado',
         ],
-        study_types_disliked: ['Pesquisa experimental / bancada'],
-        experience_level: 'Tenho 3+ artigos publicados e domino o fluxo',
-        past_experience_note: 'Participei de 2 revisões sistemáticas em cefaleias e cognição.',
+        study_types_disliked: ['Pesquisa translacional / experimental'],
+        experience_level: '3+ publicações indexadas com domínio do ciclo completo',
+        past_experience_note: 'Conduzi 2 revisões sistemáticas em cefaleias e cognição.',
         skills_have: [
-          'Busca sistematizada (PubMed / Embase / Scopus)',
-          'Triagem no Rayyan / Covidence',
-          'Redação científica em inglês',
+          'Formulação de pergunta PICO/PECO e registro de protocolo (PROSPERO/OSF)',
+          'Construção de strings booleanas (PubMed/MEDLINE, Embase, Scopus, LILACS)',
+          'Desduplicação e triagem cega em pares (Rayyan / Covidence / Zotero)',
+          'Avaliação estruturada de risco de viés (RoB 2, ROBINS-I, NOS ou GRADE)',
+          'Redação e revisão acadêmica avançada em língua inglesa',
         ],
-        skills_want_to_learn: ['Meta-análise (R / RevMan / Stata)'],
-        preferred_roles: ['Fazer busca e seleção de artigos', 'Escrever introdução e discussão'],
+        skills_want_to_learn: [
+          'Meta-análise quantitativa ou programação em Python / extração DATASUS',
+          'Seleção de periódico-alvo, adequação de normas e carta ao editor (cover letter)',
+        ],
+        preferred_roles: [
+          'Curador(a) de Evidências — strings booleanas, triagem cega e extração',
+          'Redator(a) Científico — desenvolvimento de Introdução, Métodos e Discussão',
+        ],
         weekly_hours: '3 a 4h por semana',
-        pace_preferences: ['Prefiro metas semanais curtas com prazo claro', 'Quero tocar 1 projeto bem feito por vez'],
-        available_resources: [
-          'Conheço orientador(a) parceiro(a) disposto(a) a assinar',
-          'Tenho acesso institucional a periódicos / UpToDate / Embase',
+        pace_preferences: [
+          'Metas semanais objetivas com entregas verificáveis',
+          'Foco exclusivo em 1 projeto por vez até a submissão',
         ],
-        resources_note: 'Tenho uma professora na neurologia aberta a coorientar estudos de cognição.',
-        group_pet_peeves: ['Pessoa que some do grupo sem avisar', 'Falta de prazo combinado desde o dia 1'],
+        available_resources: [
+          'Vínculo com orientador(a) docente disponível para supervisão sênior',
+          'Acesso institucional a bases assinadas (Embase, Scopus, UpToDate, Web of Science)',
+        ],
+        resources_note: 'Docente da neurologia clínica disponível para supervisão sênior em cognição.',
+        group_pet_peeves: [
+          'Evasão silenciosa de coautores após distribuição de tarefas',
+          'Ausência de cronograma e marcos de entrega desde o protocolo inicial',
+        ],
         pet_peeves_note: '',
         travel_disposition: 'topo_viajar_brasil',
         dream_topics: 'Interseção entre distúrbios do sono, dor crônica e biomarcadores digitais.',
-        radar_projects: 'Revisão sistemática sobre neuromodulação não invasiva em dor crônica.',
-        ideal_group_vision: 'Grupo direto ao ponto: 1 projeto por dupla/trio, metas semanais pequenas no WhatsApp.',
+        radar_projects: 'Revisão sistemática com registro PROSPERO sobre neuromodulação em dor crônica.',
+        ideal_group_vision: 'Células de 3–4 pesquisadores com protocolo PROSPERO fechado na semana 1 e revisões semanais.',
       },
-      notes: 'Buscando coautores em neurociência clínica e cognição.',
+      notes: 'Linha de pesquisa em neurociência clínica e dor crônica.',
       onboarding_step: 13,
       onboarding_completed: true,
       created_at: nowIso,
@@ -136,12 +160,13 @@ function seedDefaultData(): void {
     },
     {
       user_id: DEMO_COLLEAGUE_2,
-      email: 'rafael.mendes@destilaria.org',
-      full_name: 'Rafael Mendes',
+      email: 'rafael.mendes@unifesp.br',
+      publication_email: 'rafael.mendes.rad@gmail.com',
+      full_name: 'Dr. Rafael Mendes',
       role: 'member',
       academic_stage: 'Residência Médica',
       institution: 'UNIFESP',
-      whatsapp: '(11) 96666-8899',
+      whatsapp: null,
       areas_of_interest: [
         'Radiologia e Diagnóstico por Imagem',
         'Cardiologia',
@@ -152,41 +177,57 @@ function seedDefaultData(): void {
       preferred_modalities: ['presencial', 'hibrido'],
       preferred_scopes: ['nacional', 'internacional'],
       preferred_years: ['2027'],
-      research_goals: ['Validação de IA / ciência de dados médicos', 'Publicar artigos para currículo / residência'],
+      research_goals: [
+        'Validação de IA e ciência de dados clínicos',
+        'Publicação contínua em periódicos revisados por pares',
+      ],
       questionnaire_data: {
+        orcid: '0000-0003-4190-8821',
         intentions: [
-          'Publicar artigos para currículo / residência',
-          'Liderar linhas ou coordenar projetos',
-          'Parcerias entre instituições diferentes',
+          'Publicação contínua em periódicos revisados por pares',
+          'Coordenação de projetos e autoria principal (CRediT)',
+          'Integração multicêntrica entre serviços e instituições',
         ],
         study_types_liked: [
-          'Validação de IA / ciência de dados médicos',
-          'Banco de dados públicos (DATASUS / SIM / SIH)',
+          'Validação de IA e ciência de dados clínicos',
+          'Bases públicas secundárias (DATASUS / SIM / SIH)',
           'Estudo observacional com dados hospitalares',
         ],
-        study_types_disliked: ['Relato de caso ou série de casos', 'Estudo qualitativo / questionário'],
-        experience_level: 'Tenho 1 a 2 publicações ou já liderei resumo',
-        past_experience_note: 'Trabalhei com segmentação de TC de tórax em Python.',
+        study_types_disliked: ['Relato de caso ou série clínica', 'Estudo transversal / inquérito estruturado'],
+        experience_level: '1 a 2 artigos submetidos ou publicados',
+        past_experience_note: 'Desenvolvimento de pipeline de segmentação de TC torácica em Python.',
         skills_have: [
-          'Python / ciência de dados / scraping',
-          'Estatística básica e gráficos',
-          'Formatação ABNT / Vancouver e figuras',
+          'Modelagem de planilhas de extração e harmonização de variáveis clínicas',
+          'Bioestatística descritiva/inferencial e visualização científica (R, SPSS ou Stata)',
+          'Meta-análise quantitativa ou programação em Python / extração DATASUS',
         ],
-        skills_want_to_learn: ['Meta-análise (R / RevMan / Stata)', 'Redação científica em inglês'],
-        preferred_roles: ['Cuidar da análise estatística / código', 'Propor ideias e desenhar a pergunta (PICO)'],
+        skills_want_to_learn: [
+          'Avaliação estruturada de risco de viés (RoB 2, ROBINS-I, NOS ou GRADE)',
+          'Redação e revisão acadêmica avançada em língua inglesa',
+        ],
+        preferred_roles: [
+          'Analista Quantitativo — bioestatística, modelos, gráficos e risco de viés',
+          'Líder de Célula / 1º Autor — conceituação e integração do manuscrito',
+        ],
         weekly_hours: '5 a 7h por semana',
-        pace_preferences: ['Prefiro tudo resolvido de forma assíncrona no WhatsApp', 'Toparia participar de 2 projetos ao mesmo tempo'],
-        available_resources: [
-          'Tenho acesso a banco de dados / prontuários locais',
-          'Tenho computador bom / experiência com programação e automação',
+        pace_preferences: [
+          'Comunicação assíncrona estruturada via e-mail e documentos compartilhados',
+          'Atuação paralela em 2 frentes complementares',
         ],
-        resources_note: 'Consigo extrair e limpar séries do DATASUS e rodar análises em R/Python.',
-        group_pet_peeves: ['Reuniões longas sem pauta ou decisão prática', 'Projeto grande demais que trava antes de começar'],
-        pet_peeves_note: 'Prefiro estudos enxutos com desfecho claro em até 8 semanas.',
+        available_resources: [
+          'Acesso a prontuários eletrônicos ou bases institucionais',
+          'Infraestrutura computacional e domínio de automação em R/Python',
+        ],
+        resources_note: 'Consigo extrair e estruturar séries históricas do DATASUS e gerar gráficos em R/Python.',
+        group_pet_peeves: [
+          'Reuniões recorrentes sem pauta definida ou encaminhamento prático',
+          'Projetos superdimensionados sem viabilidade de conclusão em 8–12 semanas',
+        ],
+        pet_peeves_note: 'Prioridade para desenhos enxutos com protocolo definido antes da extração.',
         travel_disposition: 'topo_internacional',
-        dream_topics: 'Acurácia de modelos multimodais na triagem de dor torácica e AVC.',
-        radar_projects: 'Série temporal DATASUS de internações por IC pós-pandemia + artigo para JPR.',
-        ideal_group_vision: 'Cada pessoa com uma peça clara: quem escreve, quem analisa e quem revisa.',
+        dream_topics: 'Acurácia diagnóstica de modelos multimodais na triagem de dor torácica e AVC.',
+        radar_projects: 'Série temporal DATASUS de internações por insuficiência cardíaca + artigo para JPR 2027.',
+        ideal_group_vision: 'Divisão CRediT explícita desde a reunião de abertura de cada protocolo.',
       },
       notes: 'Foco em imagem cardiovascular e inteligência artificial aplicada.',
       onboarding_step: 13,
@@ -196,54 +237,71 @@ function seedDefaultData(): void {
     },
     {
       user_id: DEMO_COLLEAGUE_3,
-      email: 'lucas.ferreira@destilaria.org',
+      email: 'lucas.ferreira@unicamp.br',
+      publication_email: 'lucas.ferreira.md@gmail.com',
       full_name: 'Lucas Ferreira',
       role: 'member',
       academic_stage: 'Internato',
       institution: 'UNICAMP',
-      whatsapp: '(19) 99123-4567',
+      whatsapp: null,
       areas_of_interest: ['Cardiologia', 'Cirurgia Geral e Digestiva', 'Medicina Intensiva', 'Cirurgia Minimamente Invasiva'],
       disliked_areas: ['Psiquiatria'],
       preferred_modalities: ['presencial', 'online'],
       preferred_scopes: ['nacional'],
       preferred_years: ['2026', '2027'],
-      research_goals: ['Apresentar trabalhos em congressos', 'Publicar artigos para currículo / residência'],
+      research_goals: [
+        'Submissão de resumos e apresentações em congressos',
+        'Publicação contínua em periódicos revisados por pares',
+      ],
       questionnaire_data: {
+        orcid: '',
         intentions: [
-          'Publicar artigos para currículo / residência',
-          'Apresentar trabalhos em congressos',
-          'Aprender metodologia científica na prática',
+          'Publicação contínua em periódicos revisados por pares',
+          'Submissão de resumos e apresentações em congressos',
+          'Domínio prático de metodologia científica e bioestatística',
         ],
         study_types_liked: [
-          'Relato de caso ou série de casos',
-          'Resumo expandido para congresso',
+          'Relato de caso ou série clínica',
+          'Resumo expandido para anais de congresso',
           'Revisão sistemática com meta-análise',
         ],
-        study_types_disliked: ['Pesquisa experimental / bancada'],
-        experience_level: 'Já ajudei em coletas ou resumos, sem artigo publicado',
-        past_experience_note: 'Apresentei 3 pôsteres pela liga de cirurgia do trauma.',
-        skills_have: ['Redação científica em português', 'Gestão de prazos e organização do time'],
+        study_types_disliked: ['Pesquisa translacional / experimental'],
+        experience_level: 'Participação em coletas ou resumos sem artigo completo publicado',
+        past_experience_note: 'Apresentação de 3 trabalhos na liga acadêmica de cirurgia do trauma.',
+        skills_have: [
+          'Redação científica estruturada em português segundo diretrizes EQUATOR',
+          'Gestão de cronograma, resposta a revisores e apresentação em congressos',
+        ],
         skills_want_to_learn: [
-          'Busca sistematizada (PubMed / Embase / Scopus)',
-          'Triagem no Rayyan / Covidence',
-          'Estatística básica e gráficos',
+          'Construção de strings booleanas (PubMed/MEDLINE, Embase, Scopus, LILACS)',
+          'Desduplicação e triagem cega em pares (Rayyan / Covidence / Zotero)',
+          'Bioestatística descritiva/inferencial e visualização científica (R, SPSS ou Stata)',
         ],
-        preferred_roles: ['Extrair dados e montar tabelas', 'Apresentar o trabalho no congresso'],
+        preferred_roles: [
+          'Redator(a) Científico — desenvolvimento de Introdução, Métodos e Discussão',
+          'Apresentador(a) — elaboração de pôsteres e defesa oral em congressos',
+        ],
         weekly_hours: '3 a 4h por semana',
-        pace_preferences: ['Prefiro metas semanais curtas com prazo claro', 'Gosto de call rápida quinzenal (30 min) para alinhar'],
-        available_resources: [
-          'Tenho acesso a casos clínicos interessantes no hospital',
-          'Tenho acesso a ligas acadêmicas para ajudar em coleta',
+        pace_preferences: [
+          'Metas semanais objetivas com entregas verificáveis',
+          'Reuniões quinzenais curtas (máx. 30 min) com pauta prévia',
         ],
-        resources_note: 'Acesso à enfermaria cirúrgica do HC-UNICAMP com preceptores acessíveis.',
-        group_pet_peeves: ['Divisão injusta da carga de escrita e autoria', 'Disputa por ordem de autoria não combinada antes'],
+        available_resources: [
+          'Acesso a casuística clínica estruturada no serviço/hospital',
+          'Inserção em ligas acadêmicas ou núcleos de coleta multicêntrica',
+        ],
+        resources_note: 'Acesso à enfermaria cirúrgica do HC-UNICAMP com preceptoria colaborativa.',
+        group_pet_peeves: [
+          'Desequilíbrio na carga efetiva de redação e revisão entre autores',
+          'Indefinição prévia sobre critérios e ordem de autoria (ICMJE)',
+        ],
         pet_peeves_note: '',
         travel_disposition: 'topo_viajar_brasil',
-        dream_topics: 'Desfechos em cirurgia minimamente invasiva de emergência e choque séptico.',
-        radar_projects: 'Tenho 2 casos raros de abdome agudo vascular já autorizados pelo chefe de equipe.',
-        ideal_group_vision: 'Ambiente leve de amigos onde ninguém fica sobrecarregado sozinho.',
+        dream_topics: 'Desfechos em cirurgia minimamente invasiva de emergência e sepse abdominal.',
+        radar_projects: 'Dois casos raros de abdome agudo vascular já autorizados pela chefia clínica.',
+        ideal_group_vision: 'Ambiente técnico colaborativo com divisão clara de tarefas e entregas semanais.',
       },
-      notes: 'Animado para aprender meta-análise e apresentar em congressos em 2027.',
+      notes: 'Interesse em revisão sistemática e submissões para congressos de 2027.',
       onboarding_step: 13,
       onboarding_completed: true,
       created_at: nowIso,
@@ -257,7 +315,7 @@ function seedDefaultData(): void {
       user_id: DEMO_COLLEAGUE_2,
       congress_slug: '57a-jornada-paulista-de-radiologia-jpr-2027',
       interest_level: 'escrever_artigo',
-      proposed_topic: 'Acurácia diagnóstica em TC cardíaca',
+      proposed_topic: 'Acurácia diagnóstica de IA em TC cardíaca',
       created_at: nowIso,
     },
     {
@@ -265,7 +323,7 @@ function seedDefaultData(): void {
       user_id: DEMO_COLLEAGUE_1,
       congress_slug: 'brain-2027-congress-on-brain-behavior-and-emotions-2027',
       interest_level: 'escrever_artigo',
-      proposed_topic: 'Biomarcadores cognitivos em neuropsiquiatria',
+      proposed_topic: 'Biomarcadores cognitivos em dor crônica e neuropsiquiatria',
       created_at: nowIso,
     },
     {
@@ -274,8 +332,37 @@ function seedDefaultData(): void {
       congress_slug:
         'concardio-2027-ii-congresso-nacional-de-cardiologia-e-praticas-clinicas-avancadas-2027',
       interest_level: 'prioritario',
-      proposed_topic: 'Prevenção primária e estratificação de risco',
+      proposed_topic: 'Estratificação de risco cardiovascular com séries DATASUS',
       created_at: nowIso,
+    },
+  ];
+
+  const initialFeed: GroupFeedPost[] = [
+    {
+      id: 'feed-seed-1',
+      user_id: DEMO_COLLEAGUE_1,
+      author_name: 'Dra. Helena Costa',
+      author_institution: 'FMUSP',
+      author_email: 'helena.costa.neuro@gmail.com',
+      category: 'chamada',
+      title: 'Chamada para revisão sistemática em neuromodulação não invasiva e dor crônica',
+      body: 'Buscando 2 coautores para triagem cega no Rayyan e 1 analista para síntese quantitativa em R. Protocolo PICO já rascunhado para registro no PROSPERO.',
+      area: 'Neurologia',
+      created_at: new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString(),
+    },
+    {
+      id: 'feed-seed-2',
+      user_id: DEMO_COLLEAGUE_2,
+      author_name: 'Dr. Rafael Mendes',
+      author_institution: 'UNIFESP',
+      author_email: 'rafael.mendes.rad@gmail.com',
+      category: 'proposta',
+      title: 'Série temporal DATASUS em cardiologia para submissão no CONCARDIO 2027',
+      body: 'Base SIH/DATASUS já estruturada em Python (2015–2025). Precisamos de 2 pesquisadores interessados em redação IMRaD (Introdução e Discussão) segundo STROBE.',
+      area: 'Cardiologia',
+      congress_slug:
+        'concardio-2027-ii-congresso-nacional-de-cardiologia-e-praticas-clinicas-avancadas-2027',
+      created_at: new Date(now.getTime() - 5 * 60 * 60 * 1000).toISOString(),
     },
   ];
 
@@ -283,12 +370,12 @@ function seedDefaultData(): void {
   const initialInvites: InviteToken[] = [
     {
       id: 'dev-inv-1',
-      token: 'DRG-DEMO-4K8P-2M9Q',
+      token: 'CRG-DEMO-4K8P-2M9Q',
       role: 'member',
       invited_label: 'Mariana Silva',
       invited_name: 'Mariana Silva',
       invited_institution: 'USP',
-      invited_whatsapp: '(11) 98888-1234',
+      invited_whatsapp: null,
       created_by: DEV_USER_ID,
       used_by: null,
       used_at: null,
@@ -297,12 +384,12 @@ function seedDefaultData(): void {
     },
     {
       id: 'dev-inv-2',
-      token: 'DRG-HLN9-3R7T-5W2X',
+      token: 'CRG-HLN9-3R7T-5W2X',
       role: 'member',
-      invited_label: 'Helena Costa',
-      invited_name: 'Helena Costa',
+      invited_label: 'Dra. Helena Costa',
+      invited_name: 'Dra. Helena Costa',
       invited_institution: 'FMUSP',
-      invited_whatsapp: '(11) 97777-4321',
+      invited_whatsapp: null,
       created_by: DEV_USER_ID,
       used_by: DEMO_COLLEAGUE_1,
       used_at: nowIso,
@@ -314,6 +401,7 @@ function seedDefaultData(): void {
   window.localStorage.setItem(KEY_PROFILES, JSON.stringify(initialProfiles));
   window.localStorage.setItem(KEY_INTERESTS, JSON.stringify(initialInterests));
   window.localStorage.setItem(KEY_INVITES, JSON.stringify(initialInvites));
+  window.localStorage.setItem(KEY_FEED, JSON.stringify(initialFeed));
   window.localStorage.setItem(KEY_VERSION, CURRENT_VERSION);
 }
 
@@ -328,7 +416,8 @@ function ensureSeeded(): void {
   if (
     !window.localStorage.getItem(KEY_PROFILES) ||
     !window.localStorage.getItem(KEY_INTERESTS) ||
-    !window.localStorage.getItem(KEY_INVITES)
+    !window.localStorage.getItem(KEY_INVITES) ||
+    !window.localStorage.getItem(KEY_FEED)
   ) {
     seedDefaultData();
   }
@@ -474,7 +563,8 @@ export function getDevInvites(): InviteToken[] {
 export function lookupDevInvite(token: string): InviteToken | null {
   const norm = token.trim().toUpperCase();
   if (!norm) return null;
-  const match = getDevInvites().find((i) => i.token.toUpperCase() === norm);
+  const aliasNorm = norm === 'DRG-DEMO-4K8P-2M9Q' ? 'CRG-DEMO-4K8P-2M9Q' : norm;
+  const match = getDevInvites().find((i) => i.token.toUpperCase() === aliasNorm);
   if (!match) return null;
   if (match.used_at) return null;
   if (match.expires_at && new Date(match.expires_at).getTime() <= Date.now()) return null;
@@ -493,7 +583,7 @@ export function createDevInvite(payload: {
   const bytes = new Uint8Array(12);
   window.crypto.getRandomValues(bytes);
   const chars = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
-  const token = `DRG-${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}`;
+  const token = `CRG-${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}`;
   const days = payload.expiresInDays && payload.expiresInDays > 0 ? payload.expiresInDays : 30;
   const now = new Date();
   const invitedName = (payload.invitedName ?? payload.invitedLabel ?? '').trim() || null;
@@ -522,4 +612,34 @@ export function revokeDevInvite(id: string): boolean {
   if (next.length === all.length) return false;
   window.localStorage.setItem(KEY_INVITES, JSON.stringify(next));
   return true;
+}
+
+export function getDevFeedPosts(): GroupFeedPost[] {
+  ensureSeeded();
+  try {
+    return JSON.parse(window.localStorage.getItem(KEY_FEED) || '[]') as GroupFeedPost[];
+  } catch {
+    return [];
+  }
+}
+
+export function addDevFeedPost(input: {
+  user_id: string;
+  author_name: string;
+  author_institution: string | null;
+  author_email: string | null;
+  category: FeedPostCategory;
+  title: string;
+  body: string;
+  area: string;
+  congress_slug?: string | null;
+}): GroupFeedPost {
+  const post: GroupFeedPost = {
+    id: `feed-${Date.now()}`,
+    ...input,
+    created_at: new Date().toISOString(),
+  };
+  const next = [post, ...getDevFeedPosts()];
+  window.localStorage.setItem(KEY_FEED, JSON.stringify(next));
+  return post;
 }

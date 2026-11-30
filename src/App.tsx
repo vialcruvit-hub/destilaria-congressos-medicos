@@ -2,18 +2,22 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import {
   Calendar,
+  Check,
   CheckCircle2,
   ClipboardList,
   Download,
   FileText,
   KeyRound,
   LogOut,
+  Rss,
   Trash2,
   Users,
 } from 'lucide-react';
 import type {
   Congresso,
+  FeedPostCategory,
   FilterState,
+  GroupFeedPost,
   InterestLevel,
   MemberCongressInterest,
   MemberProfile,
@@ -22,8 +26,10 @@ import type {
 } from './types/congresso';
 import {
   batchAddCongressInterests,
+  createFeedPost,
   fetchAllMemberProfiles,
   fetchCongressos,
+  fetchFeedPosts,
   fetchGroupInterests,
   fetchMemberProfile,
   removeCongressInterest,
@@ -40,7 +46,8 @@ import {
 import { getMonthKey } from './lib/formatters';
 import { BrandLogo } from './components/BrandLogo';
 import { EntryAuthView } from './components/EntryAuthView';
-import { FullScreenTypeform } from './components/FullScreenTypeform';
+import { type AutosaveStatus, FullScreenTypeform } from './components/FullScreenTypeform';
+import { GroupFeedView } from './components/GroupFeedView';
 import { GroupResponsesView } from './components/GroupResponsesView';
 import { FilterBar, type QuickLens } from './components/FilterBar';
 import { CongressTable } from './components/CongressTable';
@@ -58,7 +65,7 @@ const INITIAL_FILTERS: FilterState = {
   dataStatus: 'todos',
 };
 
-type ActiveView = 'formulario' | 'respostas' | 'congressos';
+type ActiveView = 'formulario' | 'feed' | 'respostas' | 'congressos';
 
 function getInitialTokenFromUrl(): string {
   if (typeof window === 'undefined') return '';
@@ -73,8 +80,10 @@ export function App() {
   const [profile, setProfile] = useState<MemberProfile | null>(null);
   const [allProfiles, setAllProfiles] = useState<MemberProfile[]>([]);
   const [groupInterests, setGroupInterests] = useState<MemberCongressInterest[]>([]);
+  const [feedPosts, setFeedPosts] = useState<GroupFeedPost[]>([]);
 
   const [activeView, setActiveView] = useState<ActiveView>('formulario');
+  const [formSaveStatus, setFormSaveStatus] = useState<AutosaveStatus>('idle');
   const [invitesOpen, setInvitesOpen] = useState(false);
 
   const [congressos, setCongressos] = useState<Congresso[]>([]);
@@ -99,14 +108,16 @@ export function App() {
   }, []);
 
   const loadGroupState = useCallback(async (userId: string) => {
-    const [prof, allProfs, ints] = await Promise.all([
+    const [prof, allProfs, ints, feed] = await Promise.all([
       fetchMemberProfile(userId),
       fetchAllMemberProfiles(),
       fetchGroupInterests(),
+      fetchFeedPosts(),
     ]);
     setProfile(prof);
     setAllProfiles(allProfs);
     setGroupInterests(ints);
+    setFeedPosts(feed);
   }, []);
 
   useEffect(() => {
@@ -148,6 +159,7 @@ export function App() {
         setProfile(null);
         setAllProfiles([]);
         setGroupInterests([]);
+        setFeedPosts([]);
       }
     });
 
@@ -331,10 +343,10 @@ export function App() {
     if (!uid) return;
     if (myInterestSlugs.has(c.slug)) {
       await removeCongressInterest(uid, c.slug);
-      showToast('Interesse removido.');
+      showToast('Marcação removida.');
     } else {
       await saveCongressInterest(uid, c.slug, 'escrever_artigo', null);
-      showToast('Congresso marcado!');
+      showToast('Congresso marcado para o grupo.');
     }
     const ints = await fetchGroupInterests();
     setGroupInterests(ints);
@@ -346,7 +358,7 @@ export function App() {
     await saveCongressInterest(uid, c.slug, level, topic);
     const ints = await fetchGroupInterests();
     setGroupInterests(ints);
-    showToast('Interesse salvo!');
+    showToast('Registro de interesse salvo.');
   };
 
   const handleRemoveDetailInterest = async (c: Congresso) => {
@@ -355,7 +367,7 @@ export function App() {
     await removeCongressInterest(uid, c.slug);
     const ints = await fetchGroupInterests();
     setGroupInterests(ints);
-    showToast('Interesse removido.');
+    showToast('Marcação removida.');
   };
 
   const handleAutoSaveProfile = useCallback(
@@ -402,6 +414,25 @@ export function App() {
     [myInterestSlugs]
   );
 
+  const handleCreateFeedPost = async (input: {
+    category: FeedPostCategory;
+    title: string;
+    body: string;
+    area: string;
+    congress_slug?: string | null;
+  }) => {
+    if (!session?.user) return;
+    const post = await createFeedPost({
+      user_id: session.user.id,
+      author_name: profile?.full_name || session.user.email || 'Pesquisador(a)',
+      author_institution: profile?.institution || null,
+      author_email: profile?.publication_email || session.user.email || null,
+      ...input,
+    });
+    setFeedPosts((prev) => [post, ...prev]);
+    showToast('Proposta publicada no Feed.');
+  };
+
   const handleAuthenticated = async () => {
     const devSess = getDevSession();
     if (devSess) {
@@ -425,8 +456,16 @@ export function App() {
     setProfile(null);
     setAllProfiles([]);
     setGroupInterests([]);
+    setFeedPosts([]);
     setActiveView('formulario');
   };
+
+  const navItems: { id: ActiveView; label: string; icon: typeof ClipboardList }[] = [
+    { id: 'formulario', label: 'Meu Formulário', icon: ClipboardList },
+    { id: 'feed', label: 'Feed do Grupo', icon: Rss },
+    { id: 'respostas', label: 'Respostas', icon: Users },
+    { id: 'congressos', label: 'Congressos', icon: Calendar },
+  ];
 
   return (
     <MotionConfig reducedMotion="user">
@@ -438,174 +477,181 @@ export function App() {
         <EntryAuthView initialToken={initialInviteToken} onAuthenticated={handleAuthenticated} />
       ) : (
         <div className="min-h-screen">
+          {/* Header constante em todas as abas pós-autenticação */}
+          <header className="sticky top-0 z-30 border-b border-[#E7DFD2] bg-[#FAF7F1]/92 backdrop-blur-md">
+            <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+              <div className="flex items-center gap-6">
+                <div className="sm:hidden">
+                  <BrandLogo compact />
+                </div>
+                <div className="hidden sm:block shrink-0">
+                  <BrandLogo />
+                </div>
+
+                <nav className="hidden items-center gap-5 md:flex text-sm font-bold">
+                  {navItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = activeView === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setActiveView(item.id)}
+                        className={`relative inline-flex items-center gap-1.5 py-1 whitespace-nowrap transition-colors ${
+                          active ? 'text-[#211F1C]' : 'text-[#6B655B] hover:text-[#211F1C]'
+                        }`}
+                      >
+                        <Icon className="h-4 w-4 shrink-0" />
+                        <span>{item.label}</span>
+                        {active && (
+                          <span className="absolute inset-x-0 -bottom-0.5 h-[3px] rounded-full bg-[#B7CC49] ring-1 ring-[#211F1C]" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </nav>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                {activeView === 'formulario' && formSaveStatus !== 'idle' && (
+                  <span
+                    className={`hidden sm:inline-flex items-center gap-1 text-[11px] font-bold whitespace-nowrap ${
+                      formSaveStatus === 'error'
+                        ? 'text-[#7D3B23]'
+                        : formSaveStatus === 'saved'
+                          ? 'text-[#4E6115]'
+                          : 'text-[#6B655B]'
+                    }`}
+                  >
+                    {formSaveStatus === 'saving' && 'Salvando...'}
+                    {formSaveStatus === 'saved' && (
+                      <>
+                        <Check className="h-3.5 w-3.5 stroke-[3]" />
+                        <span>Salvo</span>
+                      </>
+                    )}
+                    {formSaveStatus === 'error' && 'Erro ao salvar'}
+                  </span>
+                )}
+
+                {activeView === 'congressos' && (
+                  <motion.button
+                    whileTap={{ scale: 0.96 }}
+                    type="button"
+                    onClick={() => setExportOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-[#211F1C] bg-[#B7CC49] px-3.5 py-2 text-xs font-extrabold text-[#211F1C] shadow-[3px_3px_0px_#211F1C] hover:bg-[#A8BE38] whitespace-nowrap"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>
+                      {selectedItems.length > 0
+                        ? `Exportar (${selectedItems.length})`
+                        : 'Exportar'}
+                    </span>
+                  </motion.button>
+                )}
+
+                {profile?.role === 'admin' && (
+                  <button
+                    type="button"
+                    onClick={() => setInvitesOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-[#211F1C] bg-white px-3 py-2 text-xs font-bold text-[#211F1C] shadow-[3px_3px_0px_#211F1C] hover:bg-[#FDF6E9] whitespace-nowrap"
+                  >
+                    <KeyRound className="h-3.5 w-3.5 text-[#D49A4A]" />
+                    <span className="hidden sm:inline">Convites</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-bold text-[#7D3B23] hover:bg-[#FAF0EA]"
+                  title="Sair"
+                  aria-label="Sair"
+                >
+                  <LogOut className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Mobile constant tabs */}
+            <div className="flex gap-4 overflow-x-auto border-t border-[#E7DFD2] px-4 py-2 md:hidden text-xs font-bold">
+              {navItems.map((item) => {
+                const active = activeView === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveView(item.id)}
+                    className={`whitespace-nowrap ${
+                      active
+                        ? 'text-[#211F1C] underline decoration-[#B7CC49] decoration-2 underline-offset-4'
+                        : 'text-[#6B655B]'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          </header>
+
           {activeView === 'formulario' ? (
             <FullScreenTypeform
               key={session.user.id}
               userId={session.user.id}
               userEmail={session.user.email || ''}
               profile={profile}
-              isAdmin={profile?.role === 'admin'}
               congressos={congressos}
               availableThemes={availableThemes}
               selectedCongressSlugs={Array.from(myInterestSlugs)}
               onAutoSave={handleAutoSaveProfile}
+              onSaveStatusChange={setFormSaveStatus}
+              onNavigateFeed={() => setActiveView('feed')}
               onNavigateResponses={() => setActiveView('respostas')}
               onNavigateCongresses={() => setActiveView('congressos')}
-              onOpenInvites={() => setInvitesOpen(true)}
-              onSignOut={handleSignOut}
             />
           ) : (
-            <div className="min-h-screen pb-24">
-              {/* Minimal single-row open header */}
-              <header className="sticky top-0 z-30 border-b border-[#E7DFD2] bg-[#FAF7F1]/90 backdrop-blur-md">
-                <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-                  <div className="flex items-center gap-6">
-                    <div className="sm:hidden">
-                      <BrandLogo compact />
-                    </div>
-                    <div className="hidden sm:block">
-                      <BrandLogo />
-                    </div>
-
-                    <nav className="hidden items-center gap-5 sm:flex text-sm font-bold">
-                      <button
-                        type="button"
-                        onClick={() => setActiveView('formulario')}
-                        className="inline-flex items-center gap-1.5 py-1 text-[#6B655B] hover:text-[#211F1C]"
-                      >
-                        <ClipboardList className="h-4 w-4" />
-                        <span>Meu Formulário</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setActiveView('respostas')}
-                        className={`relative inline-flex items-center gap-1.5 py-1 ${
-                          activeView === 'respostas'
-                            ? 'text-[#211F1C]'
-                            : 'text-[#6B655B] hover:text-[#211F1C]'
-                        }`}
-                      >
-                        <Users className="h-4 w-4" />
-                        <span>Respostas do Grupo</span>
-                        {activeView === 'respostas' && (
-                          <span className="absolute inset-x-0 -bottom-0.5 h-[3px] rounded-full bg-[#B7CC49] ring-1 ring-[#211F1C]" />
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setActiveView('congressos')}
-                        className={`relative inline-flex items-center gap-1.5 py-1 ${
-                          activeView === 'congressos'
-                            ? 'text-[#211F1C]'
-                            : 'text-[#6B655B] hover:text-[#211F1C]'
-                        }`}
-                      >
-                        <Calendar className="h-4 w-4" />
-                        <span>Congressos</span>
-                        {activeView === 'congressos' && (
-                          <span className="absolute inset-x-0 -bottom-0.5 h-[3px] rounded-full bg-[#B7CC49] ring-1 ring-[#211F1C]" />
-                        )}
-                      </button>
-                    </nav>
-                  </div>
-
-                  <div className="flex items-center gap-2.5">
-                    {activeView === 'congressos' && (
-                      <motion.button
-                        whileTap={{ scale: 0.96 }}
-                        type="button"
-                        onClick={() => setExportOpen(true)}
-                        className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-[#211F1C] bg-[#B7CC49] px-3.5 py-2 text-xs font-extrabold text-[#211F1C] shadow-[3px_3px_0px_#211F1C] hover:bg-[#A8BE38]"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        <span>
-                          {selectedItems.length > 0
-                            ? `Exportar (${selectedItems.length})`
-                            : 'Exportar'}
-                        </span>
-                      </motion.button>
-                    )}
-
-                    {profile?.role === 'admin' && (
-                      <button
-                        type="button"
-                        onClick={() => setInvitesOpen(true)}
-                        className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-[#211F1C] bg-white px-3 py-2 text-xs font-bold text-[#211F1C] shadow-[3px_3px_0px_#211F1C] hover:bg-[#FDF6E9]"
-                      >
-                        <KeyRound className="h-3.5 w-3.5 text-[#D49A4A]" />
-                        <span className="hidden sm:inline">Convites</span>
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={handleSignOut}
-                      className="inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-bold text-[#7D3B23] hover:bg-[#FAF0EA]"
-                      title="Sair"
-                    >
-                      <LogOut className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Mobile tabs */}
-                <div className="flex gap-4 border-t border-[#E7DFD2] px-4 py-2 sm:hidden text-xs font-bold">
-                  <button
-                    type="button"
-                    onClick={() => setActiveView('formulario')}
-                    className="text-[#6B655B]"
-                  >
-                    Formulário
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveView('respostas')}
-                    className={
-                      activeView === 'respostas'
-                        ? 'text-[#211F1C] underline decoration-[#B7CC49] decoration-2 underline-offset-4'
-                        : 'text-[#6B655B]'
-                    }
-                  >
-                    Respostas
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveView('congressos')}
-                    className={
-                      activeView === 'congressos'
-                        ? 'text-[#211F1C] underline decoration-[#B7CC49] decoration-2 underline-offset-4'
-                        : 'text-[#6B655B]'
-                    }
-                  >
-                    Congressos
-                  </button>
-                </div>
-              </header>
-
+            <div className="pb-24">
               <main className="mx-auto max-w-6xl space-y-6 px-4 pt-6 sm:px-6">
-                {activeView === 'respostas' ? (
+                {activeView === 'feed' && (
+                  <GroupFeedView
+                    currentUserId={session.user.id}
+                    currentProfile={profile}
+                    profiles={allProfiles}
+                    congressos={congressos}
+                    interests={groupInterests}
+                    feedPosts={feedPosts}
+                    availableThemes={availableThemes}
+                    onCreatePost={handleCreateFeedPost}
+                    onToggleInterest={handleQuickToggleInterest}
+                    onOpenCongressDetail={setDetailTarget}
+                  />
+                )}
+
+                {activeView === 'respostas' && (
                   <GroupResponsesView
                     profiles={allProfiles}
                     currentUserId={session.user.id}
                     onEditMine={() => setActiveView('formulario')}
                   />
-                ) : (
+                )}
+
+                {activeView === 'congressos' && (
                   <>
                     <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
                       <div>
                         <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                          Radar de Congressos
+                          Calendário de Congressos Médicos
                         </h1>
                         <p className="mt-1 text-sm text-[#5C554C]">
-                          Referência para submissões futuras do grupo.{' '}
+                          Marque eventos de interesse para gerar consenso de submissões no Feed ou
+                          selecione linhas para exportar.{' '}
                           <button
                             type="button"
                             onClick={() => setMethodologyOpen(true)}
                             className="font-bold text-[#211F1C] underline decoration-[#B7CC49] decoration-2 underline-offset-4"
                           >
-                            Como selecionamos →
+                            Metodologia de curadoria →
                           </button>
                         </p>
                       </div>
@@ -668,7 +714,7 @@ export function App() {
                     transition={{ type: 'spring', stiffness: 360, damping: 28 }}
                     className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-2xl border-2 border-[#211F1C] bg-[#211F1C] px-4 py-2.5 text-[#FAF7F1] shadow-[5px_5px_0px_#B7CC49]"
                   >
-                    <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold">
+                    <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold whitespace-nowrap">
                       <CheckCircle2 className="h-4 w-4 text-[#B7CC49]" />
                       <span className="tabular-nums">
                         {selectedItems.length}{' '}
@@ -682,10 +728,10 @@ export function App() {
                       whileTap={{ scale: 0.96 }}
                       type="button"
                       onClick={() => setExportOpen(true)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#B7CC49] px-3 py-1.5 text-xs font-bold text-[#211F1C] hover:bg-[#CBE05A]"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#B7CC49] px-3 py-1.5 text-xs font-bold text-[#211F1C] hover:bg-[#CBE05A] whitespace-nowrap"
                     >
                       <FileText className="h-3.5 w-3.5" />
-                      <span>Exportar em linguagem simples</span>
+                      <span>Exportar seleção</span>
                     </motion.button>
 
                     <button
@@ -700,47 +746,47 @@ export function App() {
                   </motion.div>
                 )}
               </AnimatePresence>
-
-              <CongressDetailDrawer
-                congresso={detailTarget}
-                selected={detailTarget ? selectedSlugs.has(detailTarget.slug) : false}
-                isAuthenticated={true}
-                myInterest={
-                  detailTarget
-                    ? (groupInterests.find(
-                        (i) =>
-                          i.congress_slug === detailTarget.slug && i.user_id === session.user.id
-                      ) ?? null)
-                    : null
-                }
-                colleagueInterests={
-                  detailTarget
-                    ? groupInterests.filter((i) => i.congress_slug === detailTarget.slug)
-                    : []
-                }
-                profileMap={profileMap}
-                onToggleSelect={toggleSelect}
-                onSaveInterest={handleSaveDetailInterest}
-                onRemoveInterest={handleRemoveDetailInterest}
-                onRequireAuth={() => {}}
-                onClose={() => setDetailTarget(null)}
-              />
-
-              <ExportModal
-                open={exportOpen}
-                onClose={() => setExportOpen(false)}
-                items={exportTargetItems}
-                isSelection={selectedItems.length > 0}
-              />
-
-              <MethodologyModal
-                open={methodologyOpen}
-                onClose={() => setMethodologyOpen(false)}
-              />
             </div>
           )}
 
-          {/* Modais e toasts compartilhados */}
+          {/* Modais e drawers compartilhados */}
+          <CongressDetailDrawer
+            congresso={detailTarget}
+            selected={detailTarget ? selectedSlugs.has(detailTarget.slug) : false}
+            isAuthenticated={true}
+            myInterest={
+              detailTarget
+                ? (groupInterests.find(
+                    (i) =>
+                      i.congress_slug === detailTarget.slug && i.user_id === session.user.id
+                  ) ?? null)
+                : null
+            }
+            colleagueInterests={
+              detailTarget
+                ? groupInterests.filter((i) => i.congress_slug === detailTarget.slug)
+                : []
+            }
+            profileMap={profileMap}
+            onToggleSelect={toggleSelect}
+            onSaveInterest={handleSaveDetailInterest}
+            onRemoveInterest={handleRemoveDetailInterest}
+            onRequireAuth={() => {}}
+            onClose={() => setDetailTarget(null)}
+          />
+
+          <ExportModal
+            open={exportOpen}
+            onClose={() => setExportOpen(false)}
+            items={exportTargetItems}
+            isSelection={selectedItems.length > 0}
+          />
+
+          <MethodologyModal
+            open={methodologyOpen}
+            onClose={() => setMethodologyOpen(false)}
+          />
+
           <InviteManagerModal
             open={invitesOpen}
             accessToken={session.access_token}

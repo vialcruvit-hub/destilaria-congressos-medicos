@@ -107,7 +107,7 @@ export function BrandLogo({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <div className="leading-none">
           <div className="font-display text-lg sm:text-[19px] font-extrabold tracking-[0.14em] text-[#211F1C]">
-            DESTILARIA
+            CACHAÇA
           </div>
           <div className="mt-1 flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.26em] text-[#6B655B]">
             <span>RESEARCH GROUP</span>

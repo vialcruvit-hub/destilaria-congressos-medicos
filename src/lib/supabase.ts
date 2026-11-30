@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import type {
   Congresso,
+  FeedPostCategory,
+  GroupFeedPost,
   InterestLevel,
   InviteToken,
   MemberCongressInterest,
@@ -9,9 +11,11 @@ import type {
 } from '../types/congresso';
 import fallbackData from '../data/congressosFallback.json';
 import {
+  addDevFeedPost,
   batchAddDevCongressInterests,
   createDevInvite,
   getDevAllProfiles,
+  getDevFeedPosts,
   getDevGroupInterests,
   getDevInvites,
   getDevProfile,
@@ -75,7 +79,7 @@ export async function fetchMemberProfile(userId: string): Promise<MemberProfile 
     .maybeSingle();
 
   if (error) {
-    console.error('Erro ao buscar perfil do membro:', error);
+    console.error('Erro ao buscar perfil do pesquisador:', error);
     return null;
   }
   return data ? normalizeProfile(data as Partial<MemberProfile> & { user_id: string }) : null;
@@ -132,7 +136,7 @@ export async function fetchAllMemberProfiles(): Promise<MemberProfile[]> {
     .order('full_name', { ascending: true });
 
   if (error) {
-    console.error('Erro ao buscar membros do grupo:', error);
+    console.error('Erro ao buscar pesquisadores do grupo:', error);
     return [];
   }
   return ((data as (Partial<MemberProfile> & { user_id: string })[]) ?? []).map((p) =>
@@ -225,12 +229,30 @@ export async function batchAddCongressInterests(
   return { error: error ? error.message : null };
 }
 
+export async function fetchFeedPosts(): Promise<GroupFeedPost[]> {
+  return getDevFeedPosts();
+}
+
+export async function createFeedPost(input: {
+  user_id: string;
+  author_name: string;
+  author_institution: string | null;
+  author_email: string | null;
+  category: FeedPostCategory;
+  title: string;
+  body: string;
+  area: string;
+  congress_slug?: string | null;
+}): Promise<GroupFeedPost> {
+  return addDevFeedPost(input);
+}
+
 export async function lookupInviteToken(
   token: string
 ): Promise<{ invite?: InvitePreview; error?: string }> {
   const clean = token.trim().toUpperCase();
   if (!clean || clean.length < 8) {
-    return { error: 'Digite o código completo do token (ex.: DRG-XXXX-XXXX-XXXX).' };
+    return { error: 'Digite o código completo do token (ex.: CRG-XXXX-XXXX-XXXX).' };
   }
 
   try {
@@ -322,7 +344,7 @@ export async function createInvite(
   payload: {
     invitedName: string;
     invitedInstitution: string;
-    invitedWhatsapp: string;
+    invitedWhatsapp?: string;
     role?: MemberRole;
     expiresInDays?: number;
   }
