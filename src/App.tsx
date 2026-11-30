@@ -724,7 +724,7 @@ export function App() {
                     <button
                       type="button"
                       onClick={() => setSelectedSlugs(new Set())}
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#E2B5AC] bg-[#FBF0EE] text-[#9E3F31] hover:bg-[#F6E1DD]"
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#D4D4D8] bg-[#F4F4F5] text-[#52525B] transition-colors hover:border-[#18181B] hover:bg-[#E4E4E7] hover:text-[#18181B]"
                       title="Limpar seleção"
                       aria-label="Limpar seleção"
                     >

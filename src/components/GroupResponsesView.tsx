@@ -296,16 +296,22 @@ export function GroupResponsesView({
       {/* 1. Tópicos e Áreas de Interesse */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#52525B]">
-            Tópicos e áreas de interesse
-          </h2>
+          <div className="flex flex-wrap items-baseline gap-2">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#52525B]">
+              Tópicos e áreas de interesse
+            </h2>
+            <span className="text-[11px] text-[#71717A]">
+              · Clique em um tema para filtrar os perfis abaixo
+            </span>
+          </div>
           {selectedAreaFilter && (
             <button
               type="button"
               onClick={() => setSelectedAreaFilter(null)}
-              className="text-xs font-bold text-[#9E3F31] underline underline-offset-4"
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#D4D4D8] bg-[#F4F4F5] px-2.5 text-[11px] font-bold text-[#52525B] transition-colors hover:border-[#18181B] hover:bg-[#E4E4E7] hover:text-[#18181B]"
             >
-              Limpar filtro ({selectedAreaFilter})
+              <X className="h-3 w-3" />
+              <span>Limpar filtro ({selectedAreaFilter})</span>
             </button>
           )}
         </div>
@@ -440,17 +446,25 @@ export function GroupResponsesView({
 
       {/* 4. Perfis Individuais */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#52525B]">
-            Perfis registrados ({visibleProfiles.length})
-          </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#52525B]">
+              Perfis registrados ({visibleProfiles.length})
+            </h2>
+            {selectedAreaFilter && (
+              <span className="rounded-full border border-[#CFE08E] bg-[#F4F8E4] px-2.5 py-0.5 text-[11px] font-bold text-[#3F520F]">
+                Filtrado por: {selectedAreaFilter}
+              </span>
+            )}
+          </div>
           {selectedAreaFilter && (
             <button
               type="button"
               onClick={() => setSelectedAreaFilter(null)}
-              className="text-xs font-bold text-[#4E6115] underline underline-offset-4 hover:text-[#18181B]"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#D4D4D8] bg-[#F4F4F5] px-2.5 text-xs font-bold text-[#52525B] transition-colors hover:border-[#18181B] hover:bg-[#E4E4E7] hover:text-[#18181B]"
             >
-              Mostrar todos os perfis
+              <X className="h-3.5 w-3.5" />
+              <span>Limpar filtro</span>
             </button>
           )}
         </div>

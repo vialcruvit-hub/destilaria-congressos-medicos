@@ -175,7 +175,7 @@ export function FilterBar({
           <button
             type="button"
             onClick={clearAll}
-            className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#E2B5AC] bg-[#FBF0EE] px-3 text-xs font-bold text-[#9E3F31] hover:bg-[#F6E1DD]"
+            className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#D4D4D8] bg-[#F4F4F5] px-3 text-xs font-bold text-[#52525B] transition-colors hover:border-[#18181B] hover:bg-[#E4E4E7] hover:text-[#18181B]"
           >
             <X className="h-3.5 w-3.5" />
             <span>Limpar ({activeCount})</span>

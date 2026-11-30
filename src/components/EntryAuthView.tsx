@@ -176,12 +176,6 @@ export function EntryAuthView({ initialToken = '', onAuthenticated }: EntryAuthV
 
   return (
     <div className="relative flex min-h-screen flex-col justify-center overflow-x-clip px-5 py-8 sm:px-10 sm:py-12 lg:px-14">
-      {/* Brilho sutil de fundo integrado */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 right-0 h-96 w-96 rounded-full bg-[#B7CC49]/12 blur-3xl"
-      />
-
       <div className="relative mx-auto w-full max-w-6xl">
         <div className="grid w-full items-center gap-10 lg:grid-cols-12 lg:gap-16">
           {/* Esquerda no desktop / Topo no mobile */}
@@ -226,7 +220,7 @@ export function EntryAuthView({ initialToken = '', onAuthenticated }: EntryAuthV
             transition={{ type: 'spring', stiffness: 260, damping: 24, delay: 0.05 }}
             className="w-full lg:col-span-5"
           >
-            <div className="overflow-hidden rounded-3xl border border-[#E6E0D5] bg-white/92 backdrop-blur-md shadow-[0_18px_50px_-16px_rgba(24,24,27,0.09)] ring-1 ring-[#18181B]/[0.03]">
+            <div className="overflow-hidden rounded-3xl border border-[#E6E0D5] bg-white shadow-[0_18px_50px_-16px_rgba(24,24,27,0.09)] ring-1 ring-[#18181B]/[0.03]">
               <div className="h-1 w-full bg-gradient-to-r from-[#B7CC49] via-[#9AB32A] to-[#B7CC49]" />
 
               <div className="px-6 pt-5 sm:px-8 sm:pt-6">
