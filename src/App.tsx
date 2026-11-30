@@ -394,19 +394,20 @@ export function App() {
     [myInterestSlugs]
   );
 
-  const handleAuthenticated = async () => {
+  const handleAuthenticated = async (isNewAccount: boolean) => {
+    const targetView: ActiveView = isNewAccount ? 'formulario' : 'respostas';
     const devSess = getDevSession();
     if (devSess) {
       setSession(devSess);
       await loadGroupState(devSess.user.id);
-      setActiveView('respostas');
+      setActiveView(targetView);
       return;
     }
     const { data } = await supabase.auth.getSession();
     if (data.session?.user) {
       setSession(data.session);
       await loadGroupState(data.session.user.id);
-      setActiveView('respostas');
+      setActiveView(targetView);
     }
   };
 
