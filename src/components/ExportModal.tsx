@@ -115,9 +115,9 @@ export function ExportModal({ open, onClose, items, isSelection }: ExportModalPr
                     key={t.id}
                     type="button"
                     onClick={() => setTab(t.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-3.5 text-xs font-bold transition-all ${
                       active
-                        ? 'border-[#211F1C] bg-[#211F1C] text-[#FAF7F1]'
+                        ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
                         : 'border-[#DDD4C4] bg-[#FAF7F1] text-[#3F3B35] hover:border-[#211F1C]'
                     }`}
                   >
@@ -144,7 +144,7 @@ export function ExportModal({ open, onClose, items, isSelection }: ExportModalPr
                   whileTap={{ scale: 0.96 }}
                   type="button"
                   onClick={handleCopy}
-                  className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#F3D2A2] px-3.5 py-2 text-xs font-bold text-[#211F1C] shadow-[2px_2px_0px_#211F1C] hover:bg-[#EFC384]"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#D6CCBC] bg-white px-4 text-xs font-bold text-[#211F1C] hover:border-[#211F1C] hover:bg-[#FDF6E9]"
                 >
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                   <span>{copied ? 'Copiado!' : 'Copiar texto'}</span>
@@ -154,7 +154,7 @@ export function ExportModal({ open, onClose, items, isSelection }: ExportModalPr
                   whileTap={{ scale: 0.96 }}
                   type="button"
                   onClick={handleDownload}
-                  className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#211F1C] px-4 py-2 text-xs font-bold text-[#FAF7F1] shadow-[2px_2px_0px_#B7CC49] hover:bg-[#35322D]"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#211F1C] shadow-[2px_2px_0px_#211F1C] hover:bg-[#A8BE38]"
                 >
                   <Download className="h-4 w-4" />
                   <span>Baixar arquivo</span>

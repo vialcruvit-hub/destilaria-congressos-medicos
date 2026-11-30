@@ -329,13 +329,13 @@ export function CongressTable({
                         onClick={() => onToggleInterest(c)}
                         title={
                           interested
-                            ? 'Remover interesse neste congresso'
-                            : 'Marcar interesse para submissão em célula'
+                            ? 'Remover marcação de interesse'
+                            : 'Marcar congresso de interesse'
                         }
-                        className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                        className={`inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-bold transition-colors whitespace-nowrap ${
                           interested
-                            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[1.5px_1.5px_0px_#211F1C]'
-                            : 'border-[#DCD3C4] bg-[#FAF7F1] text-[#3F3B35] hover:border-[#211F1C] hover:bg-white'
+                            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
+                            : 'border-[#DCD3C4] bg-white text-[#3F3B35] hover:border-[#211F1C] hover:bg-[#FDF6E9]'
                         }`}
                       >
                         {interested ? (
@@ -351,8 +351,8 @@ export function CongressTable({
                         href={buildGoogleSearchUrl(c)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        title="Pesquisar informações oficiais no Google"
-                        className="inline-flex items-center gap-1 rounded-xl border border-[#DCD3C4] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#5C554C] transition-colors hover:border-[#211F1C] hover:bg-[#FDF4E3] hover:text-[#211F1C]"
+                        title="Pesquisar informações no Google"
+                        className="inline-flex h-9 items-center gap-1 rounded-xl border-2 border-[#DCD3C4] bg-white px-3 text-xs font-bold text-[#5C554C] transition-colors hover:border-[#211F1C] hover:bg-[#FDF4E3] hover:text-[#211F1C] whitespace-nowrap"
                       >
                         <span>Google</span>
                         <ExternalLink className="h-3.5 w-3.5" />

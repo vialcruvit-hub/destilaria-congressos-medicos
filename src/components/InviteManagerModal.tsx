@@ -210,7 +210,7 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
                   whileTap={{ scale: 0.96 }}
                   type="submit"
                   disabled={creating}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] px-4 py-2 text-xs font-extrabold text-[#211F1C] shadow-[2px_2px_0px_#211F1C] hover:bg-[#A6BD36] disabled:opacity-60"
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#211F1C] shadow-[2px_2px_0px_#211F1C] hover:bg-[#A6BD36] disabled:opacity-60"
                 >
                   <Plus className="h-4 w-4" />
                   <span>{creating ? 'Gerando...' : 'Gerar token nominal'}</span>
@@ -275,7 +275,7 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
                               onClick={() =>
                                 copyText(`link-${inv.id}`, buildDirectInviteLink(inv.token))
                               }
-                              className="inline-flex items-center gap-1 rounded-xl border border-[#DCD3C4] bg-[#FAF7F1] px-2.5 py-1.5 text-xs font-semibold text-[#211F1C] hover:border-[#211F1C]"
+                              className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#DCD3C4] bg-white px-3 text-xs font-semibold text-[#211F1C] hover:border-[#211F1C]"
                               title="Copiar link direto com ?token="
                             >
                               {copiedKey === `link-${inv.id}` ? (
@@ -291,7 +291,7 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
                               onClick={() =>
                                 copyText(`invite-${inv.id}`, buildFormalInviteText(inv))
                               }
-                              className="inline-flex items-center gap-1 rounded-xl border border-[#211F1C] bg-[#F2F6DF] px-2.5 py-1.5 text-xs font-bold text-[#211F1C] hover:bg-[#E4EEB8]"
+                              className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#211F1C] bg-[#F2F6DF] px-3 text-xs font-bold text-[#211F1C] hover:bg-[#E4EEB8]"
                               title="Copiar mensagem formal de convite"
                             >
                               {copiedKey === `invite-${inv.id}` ? (
@@ -307,7 +307,7 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
                             <button
                               type="button"
                               onClick={() => copyText(`code-${inv.id}`, inv.token)}
-                              className="inline-flex items-center gap-1 rounded-xl border border-[#DCD3C4] bg-[#FAF7F1] px-2.5 py-1.5 text-xs font-semibold text-[#211F1C] hover:border-[#211F1C]"
+                              className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#DCD3C4] bg-white px-3 text-xs font-semibold text-[#211F1C] hover:border-[#211F1C]"
                             >
                               {copiedKey === `code-${inv.id}` ? (
                                 <Check className="h-3.5 w-3.5 text-[#5A6D1F]" />

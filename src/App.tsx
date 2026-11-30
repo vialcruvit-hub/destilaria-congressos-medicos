@@ -9,15 +9,12 @@ import {
   FileText,
   KeyRound,
   LogOut,
-  Rss,
   Trash2,
   Users,
 } from 'lucide-react';
 import type {
   Congresso,
-  FeedPostCategory,
   FilterState,
-  GroupFeedPost,
   InterestLevel,
   MemberCongressInterest,
   MemberProfile,
@@ -26,10 +23,8 @@ import type {
 } from './types/congresso';
 import {
   batchAddCongressInterests,
-  createFeedPost,
   fetchAllMemberProfiles,
   fetchCongressos,
-  fetchFeedPosts,
   fetchGroupInterests,
   fetchMemberProfile,
   removeCongressInterest,
@@ -47,7 +42,6 @@ import { getMonthKey } from './lib/formatters';
 import { BrandLogo } from './components/BrandLogo';
 import { EntryAuthView } from './components/EntryAuthView';
 import { type AutosaveStatus, FullScreenTypeform } from './components/FullScreenTypeform';
-import { GroupFeedView } from './components/GroupFeedView';
 import { GroupResponsesView } from './components/GroupResponsesView';
 import { FilterBar, type QuickLens } from './components/FilterBar';
 import { CongressTable } from './components/CongressTable';
@@ -65,7 +59,7 @@ const INITIAL_FILTERS: FilterState = {
   dataStatus: 'todos',
 };
 
-type ActiveView = 'formulario' | 'feed' | 'respostas' | 'congressos';
+type ActiveView = 'formulario' | 'respostas' | 'congressos';
 
 function getInitialTokenFromUrl(): string {
   if (typeof window === 'undefined') return '';
@@ -80,7 +74,6 @@ export function App() {
   const [profile, setProfile] = useState<MemberProfile | null>(null);
   const [allProfiles, setAllProfiles] = useState<MemberProfile[]>([]);
   const [groupInterests, setGroupInterests] = useState<MemberCongressInterest[]>([]);
-  const [feedPosts, setFeedPosts] = useState<GroupFeedPost[]>([]);
 
   const [activeView, setActiveView] = useState<ActiveView>('formulario');
   const [formSaveStatus, setFormSaveStatus] = useState<AutosaveStatus>('idle');
@@ -90,7 +83,6 @@ export function App() {
   const [loadingCongresses, setLoadingCongresses] = useState(true);
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
   const [quickLens, setQuickLens] = useState<QuickLens>('all');
-  const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
   const [sortField, setSortField] = useState<SortField>('data');
   const [sortDir, setSortDir] = useState<SortDirection>('asc');
 
@@ -108,16 +100,14 @@ export function App() {
   }, []);
 
   const loadGroupState = useCallback(async (userId: string) => {
-    const [prof, allProfs, ints, feed] = await Promise.all([
+    const [prof, allProfs, ints] = await Promise.all([
       fetchMemberProfile(userId),
       fetchAllMemberProfiles(),
       fetchGroupInterests(),
-      fetchFeedPosts(),
     ]);
     setProfile(prof);
     setAllProfiles(allProfs);
     setGroupInterests(ints);
-    setFeedPosts(feed);
   }, []);
 
   useEffect(() => {
@@ -159,7 +149,6 @@ export function App() {
         setProfile(null);
         setAllProfiles([]);
         setGroupInterests([]);
-        setFeedPosts([]);
       }
     });
 
@@ -235,11 +224,6 @@ export function App() {
 
     const list = congressos.filter((c) => {
       if (quickLens === 'group' && (interestCounts.get(c.slug) ?? 0) === 0) return false;
-      if (quickLens === 'online' && c.modalidade !== 'online') return false;
-      if (quickLens === 'intl' && (!c.pais || c.pais === 'Brasil')) return false;
-      if (quickLens === 'y2027' && (!c.data_inicio || !c.data_inicio.startsWith('2027'))) {
-        return false;
-      }
       if (quickLens === 'my_areas' && myAreas.length > 0) {
         const evThemes = c.temas.length > 0 ? c.temas : [c.tema_principal];
         if (!myAreas.some((a) => evThemes.includes(a))) return false;
@@ -272,10 +256,6 @@ export function App() {
           const uf = filters.regiao.slice(3);
           if (c.estado_uf !== uf) return false;
         }
-      }
-
-      if (filters.dataStatus !== 'todos' && c.data_status !== filters.dataStatus) {
-        return false;
       }
 
       return true;
@@ -346,7 +326,7 @@ export function App() {
       showToast('Marcação removida.');
     } else {
       await saveCongressInterest(uid, c.slug, 'escrever_artigo', null);
-      showToast('Congresso marcado para o grupo.');
+      showToast('Congresso marcado.');
     }
     const ints = await fetchGroupInterests();
     setGroupInterests(ints);
@@ -358,7 +338,7 @@ export function App() {
     await saveCongressInterest(uid, c.slug, level, topic);
     const ints = await fetchGroupInterests();
     setGroupInterests(ints);
-    showToast('Registro de interesse salvo.');
+    showToast('Interesse salvo.');
   };
 
   const handleRemoveDetailInterest = async (c: Congresso) => {
@@ -414,25 +394,6 @@ export function App() {
     [myInterestSlugs]
   );
 
-  const handleCreateFeedPost = async (input: {
-    category: FeedPostCategory;
-    title: string;
-    body: string;
-    area: string;
-    congress_slug?: string | null;
-  }) => {
-    if (!session?.user) return;
-    const post = await createFeedPost({
-      user_id: session.user.id,
-      author_name: profile?.full_name || session.user.email || 'Pesquisador(a)',
-      author_institution: profile?.institution || null,
-      author_email: profile?.publication_email || session.user.email || null,
-      ...input,
-    });
-    setFeedPosts((prev) => [post, ...prev]);
-    showToast('Proposta publicada no Feed.');
-  };
-
   const handleAuthenticated = async () => {
     const devSess = getDevSession();
     if (devSess) {
@@ -456,13 +417,11 @@ export function App() {
     setProfile(null);
     setAllProfiles([]);
     setGroupInterests([]);
-    setFeedPosts([]);
     setActiveView('formulario');
   };
 
   const navItems: { id: ActiveView; label: string; icon: typeof ClipboardList }[] = [
-    { id: 'formulario', label: 'Meu Formulário', icon: ClipboardList },
-    { id: 'feed', label: 'Feed do Grupo', icon: Rss },
+    { id: 'formulario', label: 'Formulário', icon: ClipboardList },
     { id: 'respostas', label: 'Respostas', icon: Users },
     { id: 'congressos', label: 'Congressos', icon: Calendar },
   ];
@@ -480,7 +439,7 @@ export function App() {
           {/* Header constante em todas as abas pós-autenticação */}
           <header className="sticky top-0 z-30 border-b border-[#E7DFD2] bg-[#FAF7F1]/92 backdrop-blur-md">
             <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-              <div className="flex items-center gap-6">
+              <div className="flex items-center gap-7">
                 <div className="sm:hidden">
                   <BrandLogo compact />
                 </div>
@@ -539,7 +498,7 @@ export function App() {
                     whileTap={{ scale: 0.96 }}
                     type="button"
                     onClick={() => setExportOpen(true)}
-                    className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-[#211F1C] bg-[#B7CC49] px-3.5 py-2 text-xs font-extrabold text-[#211F1C] shadow-[3px_3px_0px_#211F1C] hover:bg-[#A8BE38] whitespace-nowrap"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] px-3.5 text-xs font-extrabold text-[#211F1C] shadow-[2px_2px_0px_#211F1C] hover:bg-[#A8BE38] whitespace-nowrap"
                   >
                     <Download className="h-3.5 w-3.5" />
                     <span>
@@ -554,7 +513,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => setInvitesOpen(true)}
-                    className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-[#211F1C] bg-white px-3 py-2 text-xs font-bold text-[#211F1C] shadow-[3px_3px_0px_#211F1C] hover:bg-[#FDF6E9] whitespace-nowrap"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border-2 border-[#D6CCBC] bg-white px-3.5 text-xs font-bold text-[#211F1C] hover:border-[#211F1C] hover:bg-[#FDF6E9] whitespace-nowrap"
                   >
                     <KeyRound className="h-3.5 w-3.5 text-[#D49A4A]" />
                     <span className="hidden sm:inline">Convites</span>
@@ -564,7 +523,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-bold text-[#7D3B23] hover:bg-[#FAF0EA]"
+                  className="inline-flex h-9 items-center gap-1 rounded-xl border border-transparent px-2.5 text-xs font-bold text-[#7D3B23] hover:bg-[#FAF0EA]"
                   title="Sair"
                   aria-label="Sair"
                 >
@@ -573,8 +532,8 @@ export function App() {
               </div>
             </div>
 
-            {/* Mobile constant tabs */}
-            <div className="flex gap-4 overflow-x-auto border-t border-[#E7DFD2] px-4 py-2 md:hidden text-xs font-bold">
+            {/* Abas mobile */}
+            <div className="flex gap-5 border-t border-[#E7DFD2] px-4 py-2 md:hidden text-xs font-bold">
               {navItems.map((item) => {
                 const active = activeView === item.id;
                 return (
@@ -606,31 +565,17 @@ export function App() {
               selectedCongressSlugs={Array.from(myInterestSlugs)}
               onAutoSave={handleAutoSaveProfile}
               onSaveStatusChange={setFormSaveStatus}
-              onNavigateFeed={() => setActiveView('feed')}
               onNavigateResponses={() => setActiveView('respostas')}
               onNavigateCongresses={() => setActiveView('congressos')}
             />
           ) : (
             <div className="pb-24">
               <main className="mx-auto max-w-6xl space-y-6 px-4 pt-6 sm:px-6">
-                {activeView === 'feed' && (
-                  <GroupFeedView
-                    currentUserId={session.user.id}
-                    currentProfile={profile}
-                    profiles={allProfiles}
-                    congressos={congressos}
-                    interests={groupInterests}
-                    feedPosts={feedPosts}
-                    availableThemes={availableThemes}
-                    onCreatePost={handleCreateFeedPost}
-                    onToggleInterest={handleQuickToggleInterest}
-                    onOpenCongressDetail={setDetailTarget}
-                  />
-                )}
-
                 {activeView === 'respostas' && (
                   <GroupResponsesView
                     profiles={allProfiles}
+                    congressos={congressos}
+                    interests={groupInterests}
                     currentUserId={session.user.id}
                     onEditMine={() => setActiveView('formulario')}
                   />
@@ -641,17 +586,16 @@ export function App() {
                     <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
                       <div>
                         <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                          Calendário de Congressos Médicos
+                          Congressos Médicos
                         </h1>
                         <p className="mt-1 text-sm text-[#5C554C]">
-                          Marque eventos de interesse para gerar consenso de submissões no Feed ou
-                          selecione linhas para exportar.{' '}
+                          Marque eventos de interesse para o grupo ou selecione linhas para exportar.{' '}
                           <button
                             type="button"
                             onClick={() => setMethodologyOpen(true)}
                             className="font-bold text-[#211F1C] underline decoration-[#B7CC49] decoration-2 underline-offset-4"
                           >
-                            Metodologia de curadoria →
+                            Metodologia →
                           </button>
                         </p>
                       </div>
@@ -664,8 +608,6 @@ export function App() {
                       onQuickLensChange={setQuickLens}
                       hasGroupInterests={groupInterests.length > 0}
                       hasMyAreas={(profile?.areas_of_interest.length ?? 0) > 0}
-                      viewMode={viewMode}
-                      onViewModeChange={setViewMode}
                       availableThemes={availableThemes}
                       availableMonths={availableMonths}
                       availableUFs={availableUFs}
@@ -674,7 +616,7 @@ export function App() {
                     />
 
                     {loadingCongresses ? (
-                      <div className="rounded-3xl border-2 border-[#211F1C] bg-white p-12 text-center shadow-[5px_5px_0px_#211F1C]">
+                      <div className="rounded-3xl border-2 border-[#211F1C] bg-white p-12 text-center shadow-[4px_4px_0px_#211F1C]">
                         <div className="mx-auto h-8 w-8 animate-spin rounded-full border-3 border-[#E4DDD0] border-t-[#211F1C]" />
                         <p className="mt-3 text-sm font-medium text-[#5C554C]">
                           Carregando congressos...
@@ -683,7 +625,7 @@ export function App() {
                     ) : (
                       <CongressTable
                         items={filteredCongresses}
-                        viewMode={viewMode}
+                        viewMode="table"
                         selectedSlugs={selectedSlugs}
                         myInterestSlugs={myInterestSlugs}
                         interestCounts={interestCounts}
@@ -704,7 +646,7 @@ export function App() {
                 )}
               </main>
 
-              {/* Selection floating bar (congressos) */}
+              {/* Barra flutuante de seleção em tom quente (sem fundo preto bruto) */}
               <AnimatePresence>
                 {activeView === 'congressos' && selectedItems.length > 0 && (
                   <motion.div
@@ -712,23 +654,23 @@ export function App() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 40, scale: 0.95 }}
                     transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-                    className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-2xl border-2 border-[#211F1C] bg-[#211F1C] px-4 py-2.5 text-[#FAF7F1] shadow-[5px_5px_0px_#B7CC49]"
+                    className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-2xl border-2 border-[#211F1C] bg-[#FDF6E9] px-4 py-2.5 text-[#211F1C] shadow-[4px_4px_0px_#211F1C]"
                   >
-                    <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold whitespace-nowrap">
-                      <CheckCircle2 className="h-4 w-4 text-[#B7CC49]" />
+                    <div className="flex items-center gap-2 text-xs sm:text-sm font-bold whitespace-nowrap">
+                      <CheckCircle2 className="h-4 w-4 text-[#4E6115]" />
                       <span className="tabular-nums">
                         {selectedItems.length}{' '}
                         {selectedItems.length === 1 ? 'selecionado' : 'selecionados'}
                       </span>
                     </div>
 
-                    <div className="h-4 w-px bg-white/20" />
+                    <div className="h-4 w-px bg-[#D6CCBC]" />
 
                     <motion.button
                       whileTap={{ scale: 0.96 }}
                       type="button"
                       onClick={() => setExportOpen(true)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#B7CC49] px-3 py-1.5 text-xs font-bold text-[#211F1C] hover:bg-[#CBE05A] whitespace-nowrap"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] px-3.5 text-xs font-extrabold text-[#211F1C] hover:bg-[#A8BE38] whitespace-nowrap"
                     >
                       <FileText className="h-3.5 w-3.5" />
                       <span>Exportar seleção</span>
@@ -737,7 +679,7 @@ export function App() {
                     <button
                       type="button"
                       onClick={() => setSelectedSlugs(new Set())}
-                      className="rounded-lg p-1.5 text-[#CFC6B8] hover:bg-white/10 hover:text-white"
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#D8B4A0] bg-white text-[#7D3B23] hover:bg-[#FAF0EA]"
                       title="Limpar seleção"
                       aria-label="Limpar seleção"
                     >
@@ -749,7 +691,7 @@ export function App() {
             </div>
           )}
 
-          {/* Modais e drawers compartilhados */}
+          {/* Modais e drawers */}
           <CongressDetailDrawer
             congresso={detailTarget}
             selected={detailTarget ? selectedSlugs.has(detailTarget.slug) : false}

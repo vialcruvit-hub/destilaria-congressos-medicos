@@ -1,14 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  ArrowRight,
-  Building2,
-  Check,
-  KeyRound,
-  Lock,
-  Mail,
-  User,
-} from 'lucide-react';
+import { ArrowRight, Building2, Check, KeyRound, Lock, Mail, User } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import {
   type InvitePreview,
@@ -23,41 +15,27 @@ interface EntryAuthViewProps {
   onAuthenticated: (isNewAccount: boolean) => void;
 }
 
-const HOW_IT_WORKS = [
+const HIGHLIGHTS = [
   {
-    step: '01',
-    title: 'Acesso nominal por convite',
-    desc: 'Cada pesquisador recebe um token único pré-vinculado ao seu nome e instituição de origem.',
+    num: '01',
+    title: 'Mapeamento de perfil',
+    desc: 'Áreas que deseja pesquisar, temas a evitar, disponibilidade semanal e habilidades práticas.',
   },
   {
-    step: '02',
-    title: 'Mapeamento metodológico estruturado',
-    desc: 'Registro do e-mail oficial de publicações, áreas prioritárias, exclusões, competências e carga horária real.',
+    num: '02',
+    title: 'Visão coletiva do grupo',
+    desc: 'Consolidado aberto das respostas para enxergar convergências e formar equipes de escrita.',
   },
   {
-    step: '03',
-    title: 'Células de escrita por matriz CRediT',
-    desc: 'Cruzamento de quem já executa com quem quer aprender para formar núcleos equilibrados de 3 a 5 autores.',
+    num: '03',
+    title: 'Calendário de congressos',
+    desc: 'Eventos médicos catalogados para marcar prioridades de submissão em conjunto.',
   },
-  {
-    step: '04',
-    title: 'Feed de pautas & radar de congressos',
-    desc: 'Chamadas ativas de coautoria e calendário médico curado para orientar submissões em periódicos e anais.',
-  },
-];
-
-const MINI_PIPELINE = [
-  '1. PICO & Protocolo',
-  '2. Busca & Triagem',
-  '3. Extração & Viés',
-  '4. Bioestatística',
-  '5. IMRaD & EQUATOR',
-  '6. Submissão & Anais',
 ];
 
 export function EntryAuthView({ initialToken = '', onAuthenticated }: EntryAuthViewProps) {
   const cleanInitial = initialToken.trim().toUpperCase();
-  const [mode, setMode] = useState<'token' | 'login'>(cleanInitial ? 'token' : 'token');
+  const [mode, setMode] = useState<'token' | 'login'>('token');
 
   const [token, setToken] = useState(cleanInitial);
   const [invitePreview, setInvitePreview] = useState<InvitePreview | null>(null);
@@ -197,86 +175,62 @@ export function EntryAuthView({ initialToken = '', onAuthenticated }: EntryAuthV
   const missingInstitution = invitePreview && !invitePreview.invited_institution;
 
   return (
-    <div className="flex min-h-screen items-center px-4 py-10 sm:px-8 lg:px-12">
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-10 lg:grid-cols-12 lg:gap-12">
-        {/* Left Column — Editorial Landing Intro & Pipeline */}
+    <div className="flex min-h-screen items-center px-5 py-12 sm:px-10 lg:px-14">
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-12 lg:gap-16">
+        {/* Esquerda — Composição aberta e editorial, sem excesso de boxes */}
         <motion.section
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-          className="space-y-7 lg:col-span-7"
+          transition={{ type: 'spring', stiffness: 240, damping: 24 }}
+          className="space-y-10 lg:col-span-7"
         >
           <div>
             <BrandLogo />
-            <h1 className="mt-6 font-display text-3xl sm:text-4xl lg:text-[42px] font-extrabold leading-[1.12] tracking-tight text-[#211F1C]">
-              Produção científica colaborativa com método, papéis claros e ritmo constante.
+            <h1 className="mt-8 font-display text-4xl sm:text-5xl lg:text-[52px] font-extrabold leading-[1.06] tracking-tight text-[#211F1C]">
+              Menos dispersão. Mais artigos publicados em conjunto.
             </h1>
-            <p className="mt-4 max-w-2xl text-sm sm:text-base leading-relaxed text-[#5C554C]">
-              Plataforma interna do <strong>Cachaça Research Group</strong> para mapear interesses
-              clínicos, competências metodológicas por fase do manuscrito, disponibilidade semanal
-              e formação de células de escrita baseadas na taxonomia CRediT e critérios do ICMJE.
+            <p className="mt-5 max-w-xl text-base sm:text-lg leading-relaxed text-[#5C554C]">
+              Plataforma de mapeamento do <strong>Cachaça Research Group</strong> para reunir
+              interesses, capacidades técnicas e congressos estratégicos dos membros em um só lugar.
             </p>
           </div>
 
-          {/* 4-Step Guide — Clean, minimal, no excess nested boxes */}
-          <div className="space-y-3 border-t border-[#E2D9C8] pt-5">
-            <div className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#5A6D1F]">
-              Como funciona a plataforma
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {HOW_IT_WORKS.map((item) => (
-                <div key={item.step} className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 border-[#211F1C] bg-[#FDF6E9] font-mono text-[11px] font-extrabold text-[#211F1C]">
-                    {item.step}
-                  </span>
-                  <div>
-                    <div className="font-display text-xs sm:text-sm font-extrabold text-[#211F1C]">
-                      {item.title}
-                    </div>
-                    <p className="mt-0.5 text-xs leading-relaxed text-[#5C554C]">{item.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* 6-Stage Pipeline Strip */}
-          <div className="space-y-2 border-t border-[#E2D9C8] pt-4">
-            <div className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#6B655B]">
-              Esteira científica de ponta a ponta
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {MINI_PIPELINE.map((stage) => (
-                <span
-                  key={stage}
-                  className="rounded-full border border-[#211F1C]/30 bg-white px-2.5 py-1 text-[11px] font-bold text-[#211F1C]"
-                >
-                  {stage}
+          <div className="divide-y divide-[#E4DDD0] border-t border-[#E4DDD0]">
+            {HIGHLIGHTS.map((item) => (
+              <div key={item.num} className="grid gap-2 py-4 sm:grid-cols-12 sm:items-baseline">
+                <span className="font-mono text-xs font-extrabold text-[#5A6D1F] sm:col-span-2">
+                  {item.num}
                 </span>
-              ))}
-            </div>
+                <div className="font-display text-sm font-extrabold text-[#211F1C] sm:col-span-4">
+                  {item.title}
+                </div>
+                <p className="text-xs sm:text-sm leading-relaxed text-[#5C554C] sm:col-span-6">
+                  {item.desc}
+                </p>
+              </div>
+            ))}
           </div>
         </motion.section>
 
-        {/* Right Column — Seamlessly Integrated Token & Account Card */}
+        {/* Direita — Card único integrado de Token / Login */}
         <motion.aside
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ type: 'spring', stiffness: 280, damping: 24, delay: 0.05 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 24, delay: 0.05 }}
           className="w-full lg:col-span-5"
         >
-          <div className="overflow-hidden rounded-3xl border-2 border-[#211F1C] bg-white shadow-[7px_7px_0px_#211F1C]">
-            <div className="grid grid-cols-2 gap-1.5 border-b-2 border-[#211F1C] bg-[#FDF6E9] p-2">
+          <div className="overflow-hidden rounded-3xl border-2 border-[#211F1C] bg-white shadow-[6px_6px_0px_#211F1C]">
+            <div className="grid grid-cols-2 gap-2 border-b-2 border-[#211F1C] bg-[#FDF6E9] p-2.5">
               <button
                 type="button"
                 onClick={() => {
                   setMode('token');
                   setError(null);
                 }}
-                className={`rounded-2xl py-2.5 text-xs font-extrabold transition-all ${
+                className={`h-10 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap ${
                   mode === 'token'
                     ? 'border-2 border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
-                    : 'text-[#5C554C] hover:bg-white/70 hover:text-[#211F1C]'
+                    : 'border-2 border-transparent text-[#5C554C] hover:bg-white/80 hover:text-[#211F1C]'
                 }`}
               >
                 Inserir token
@@ -287,10 +241,10 @@ export function EntryAuthView({ initialToken = '', onAuthenticated }: EntryAuthV
                   setMode('login');
                   setError(null);
                 }}
-                className={`rounded-2xl py-2.5 text-xs font-extrabold transition-all ${
+                className={`h-10 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap ${
                   mode === 'login'
-                    ? 'border-2 border-[#211F1C] bg-[#211F1C] text-[#FAF7F1] shadow-[2px_2px_0px_#B7CC49]'
-                    : 'text-[#5C554C] hover:bg-white/70 hover:text-[#211F1C]'
+                    ? 'border-2 border-[#211F1C] bg-[#F2F6DF] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
+                    : 'border-2 border-transparent text-[#5C554C] hover:bg-white/80 hover:text-[#211F1C]'
                 }`}
               >
                 Acessar conta
@@ -301,30 +255,30 @@ export function EntryAuthView({ initialToken = '', onAuthenticated }: EntryAuthV
               {mode === 'token' ? (
                 <motion.form
                   key="token-form"
-                  initial={{ opacity: 0, x: -10 }}
+                  initial={{ opacity: 0, x: -8 }}
                   animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 10 }}
+                  exit={{ opacity: 0, x: 8 }}
                   transition={{ duration: 0.16 }}
                   onSubmit={handleRegister}
-                  className="space-y-4 p-6"
+                  className="space-y-5 p-7 sm:p-8"
                 >
                   <div>
-                    <div className="text-xs font-extrabold text-[#211F1C]">
-                      Primeiro acesso com convite nominal
-                    </div>
-                    <p className="mt-0.5 text-xs text-[#6B655B]">
-                      Cole o token enviado pela coordenação para confirmar seu perfil e definir
-                      sua senha.
+                    <h2 className="font-display text-xl font-extrabold text-[#211F1C]">
+                      Ativar acesso com convite
+                    </h2>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#5C554C]">
+                      Informe o token único enviado pela coordenação para confirmar seu nome e
+                      instituição de vínculo e criar sua senha.
                     </p>
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-xs font-bold text-[#211F1C]">
+                    <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-[#5C554C]">
                       Código do token
                     </label>
                     <div className="flex gap-2">
                       <div className="relative flex-1">
-                        <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#859D20]" />
+                        <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5A6D1F]" />
                         <input
                           type="text"
                           required
@@ -337,40 +291,47 @@ export function EntryAuthView({ initialToken = '', onAuthenticated }: EntryAuthV
                             }
                           }}
                           placeholder="CRG-XXXX-XXXX-XXXX"
-                          className="w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] py-2.5 pl-9 pr-3 font-mono text-xs uppercase tracking-wider text-[#211F1C] placeholder:normal-case placeholder:tracking-normal placeholder:text-[#8E8679] focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                          className="h-11 w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] pl-10 pr-3 font-mono text-sm uppercase tracking-wider text-[#211F1C] placeholder:normal-case placeholder:tracking-normal placeholder:text-[#8E8679] focus:border-[#211F1C] focus:bg-white focus:outline-none"
                         />
                       </div>
                       <button
                         type="button"
                         onClick={() => runTokenLookup(token)}
                         disabled={checkingToken || token.trim().length < 8}
-                        className="shrink-0 rounded-xl border-2 border-[#211F1C] bg-[#FDF6E9] px-3 py-2 text-xs font-bold text-[#211F1C] hover:bg-[#F3D2A2] disabled:opacity-50"
+                        className="h-11 shrink-0 rounded-xl border-2 border-[#211F1C] bg-[#FDF6E9] px-4 text-xs font-extrabold text-[#211F1C] hover:bg-[#F3D2A2] disabled:opacity-50"
                       >
                         {checkingToken ? '...' : 'Validar'}
                       </button>
                     </div>
                   </div>
 
+                  {!invitePreview && (
+                    <p className="text-xs leading-relaxed text-[#6B655B]">
+                      O token garante acesso nominal exclusivo aos membros convidados do grupo de
+                      pesquisa e expira automaticamente após a criação da conta.
+                    </p>
+                  )}
+
                   {invitePreview && (
                     <motion.div
                       initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="space-y-1.5 rounded-2xl border-2 border-[#211F1C] bg-[#F2F6DF] p-3.5 text-xs text-[#211F1C]"
+                      className="space-y-1.5 border-y border-[#E4DDD0] py-3 text-sm text-[#211F1C]"
                     >
-                      <div className="flex items-center gap-1.5 font-extrabold text-[#475912]">
-                        <Check className="h-3.5 w-3.5 stroke-[3]" />
+                      <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#4E6115]">
+                        <Check className="h-4 w-4 stroke-[3]" />
                         <span>Convite validado</span>
                       </div>
                       {invitePreview.invited_name && (
                         <div className="flex items-center gap-2">
-                          <User className="h-3.5 w-3.5 text-[#5C554C]" />
+                          <User className="h-4 w-4 text-[#5C554C]" />
                           <span className="font-bold">{invitePreview.invited_name}</span>
                         </div>
                       )}
                       {invitePreview.invited_institution && (
                         <div className="flex items-center gap-2">
-                          <Building2 className="h-3.5 w-3.5 text-[#5C554C]" />
-                          <span>{invitePreview.invited_institution}</span>
+                          <Building2 className="h-4 w-4 text-[#5C554C]" />
+                          <span className="text-[#5C554C]">{invitePreview.invited_institution}</span>
                         </div>
                       )}
                     </motion.div>
@@ -378,7 +339,7 @@ export function EntryAuthView({ initialToken = '', onAuthenticated }: EntryAuthV
 
                   {missingName && (
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-[#211F1C]">
+                      <label className="mb-1.5 block text-xs font-bold text-[#211F1C]">
                         Nome completo
                       </label>
                       <input
@@ -387,22 +348,22 @@ export function EntryAuthView({ initialToken = '', onAuthenticated }: EntryAuthV
                         value={fallbackName}
                         onChange={(e) => setFallbackName(e.target.value)}
                         placeholder="Nome acadêmico completo"
-                        className="w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 py-2 text-sm focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                        className="h-11 w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3.5 text-sm focus:border-[#211F1C] focus:bg-white focus:outline-none"
                       />
                     </div>
                   )}
 
                   {missingInstitution && (
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-[#211F1C]">
+                      <label className="mb-1.5 block text-xs font-bold text-[#211F1C]">
                         Instituição de vínculo
                       </label>
                       <input
                         type="text"
                         value={fallbackInstitution}
                         onChange={(e) => setFallbackInstitution(e.target.value)}
-                        placeholder="Ex.: FMUSP, UNIFESP, UNICAMP..."
-                        className="w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 py-2 text-sm focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                        placeholder="Ex.: FMUSP, UNIFESP, UNICAMP"
+                        className="h-11 w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3.5 text-sm focus:border-[#211F1C] focus:bg-white focus:outline-none"
                       />
                     </div>
                   )}
@@ -411,17 +372,17 @@ export function EntryAuthView({ initialToken = '', onAuthenticated }: EntryAuthV
                     <>
                       <div>
                         <label className="mb-1.5 block text-xs font-bold text-[#211F1C]">
-                          E-mail para acesso à conta
+                          E-mail para login
                         </label>
                         <div className="relative">
-                          <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8679]" />
+                          <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8679]" />
                           <input
                             type="email"
                             required
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             placeholder="seu.email@gmail.com"
-                            className="w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] py-2.5 pl-9 pr-3 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                            className="h-11 w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] pl-10 pr-3 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:bg-white focus:outline-none"
                           />
                         </div>
                       </div>
@@ -438,7 +399,7 @@ export function EntryAuthView({ initialToken = '', onAuthenticated }: EntryAuthV
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             placeholder="••••••••"
-                            className="w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 py-2.5 text-sm focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                            className="h-11 w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3.5 text-sm focus:border-[#211F1C] focus:bg-white focus:outline-none"
                           />
                         </div>
                         <div>
@@ -452,7 +413,7 @@ export function EntryAuthView({ initialToken = '', onAuthenticated }: EntryAuthV
                             value={confirmPassword}
                             onChange={(e) => setConfirmPassword(e.target.value)}
                             placeholder="••••••••"
-                            className="w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 py-2.5 text-sm focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                            className="h-11 w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3.5 text-sm focus:border-[#211F1C] focus:bg-white focus:outline-none"
                           />
                         </div>
                       </div>
@@ -466,10 +427,10 @@ export function EntryAuthView({ initialToken = '', onAuthenticated }: EntryAuthV
                   )}
 
                   <motion.button
-                    whileTap={{ scale: 0.97 }}
+                    whileTap={{ scale: 0.98 }}
                     type="submit"
                     disabled={loading || checkingToken}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#211F1C] bg-[#B7CC49] py-3 text-sm font-extrabold text-[#211F1C] shadow-[3px_3px_0px_#211F1C] transition-colors hover:bg-[#A8BE38] disabled:opacity-60"
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] text-sm font-extrabold text-[#211F1C] shadow-[3px_3px_0px_#211F1C] transition-colors hover:bg-[#A8BE38] disabled:opacity-60"
                   >
                     <span>
                       {loading
@@ -484,49 +445,53 @@ export function EntryAuthView({ initialToken = '', onAuthenticated }: EntryAuthV
               ) : (
                 <motion.form
                   key="login-form"
-                  initial={{ opacity: 0, x: 10 }}
+                  initial={{ opacity: 0, x: 8 }}
                   animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -10 }}
+                  exit={{ opacity: 0, x: -8 }}
                   transition={{ duration: 0.16 }}
                   onSubmit={handleLogin}
-                  className="space-y-4 p-6"
+                  className="space-y-5 p-7 sm:p-8"
                 >
                   <div>
-                    <div className="text-xs font-extrabold text-[#211F1C]">
-                      Acesso de pesquisador cadastrado
-                    </div>
-                    <p className="mt-0.5 text-xs text-[#6B655B]">
-                      Entre para atualizar seu mapeamento, acompanhar o feed ou consultar o
-                      diretório do grupo.
+                    <h2 className="font-display text-xl font-extrabold text-[#211F1C]">
+                      Acessar conta
+                    </h2>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#5C554C]">
+                      Entre com seu e-mail e senha para atualizar o formulário, consultar respostas e
+                      explorar o calendário de congressos.
                     </p>
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-xs font-bold text-[#211F1C]">E-mail</label>
+                    <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-[#5C554C]">
+                      E-mail
+                    </label>
                     <div className="relative">
-                      <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8679]" />
+                      <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8679]" />
                       <input
                         type="email"
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="pesquisador@email.com"
-                        className="w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] py-2.5 pl-9 pr-3 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                        className="h-11 w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] pl-10 pr-3 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:bg-white focus:outline-none"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-xs font-bold text-[#211F1C]">Senha</label>
+                    <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-[#5C554C]">
+                      Senha
+                    </label>
                     <div className="relative">
-                      <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8679]" />
+                      <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8679]" />
                       <input
                         type="password"
                         required
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
-                        className="w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] py-2.5 pl-9 pr-3 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                        className="h-11 w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] pl-10 pr-3 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:bg-white focus:outline-none"
                       />
                     </div>
                   </div>
@@ -538,10 +503,10 @@ export function EntryAuthView({ initialToken = '', onAuthenticated }: EntryAuthV
                   )}
 
                   <motion.button
-                    whileTap={{ scale: 0.97 }}
+                    whileTap={{ scale: 0.98 }}
                     type="submit"
                     disabled={loading}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#211F1C] bg-[#B7CC49] py-3 text-sm font-extrabold text-[#211F1C] shadow-[3px_3px_0px_#211F1C] transition-colors hover:bg-[#A8BE38] disabled:opacity-60"
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] text-sm font-extrabold text-[#211F1C] shadow-[3px_3px_0px_#211F1C] transition-colors hover:bg-[#A8BE38] disabled:opacity-60"
                   >
                     <span>{loading ? 'Autenticando...' : 'Entrar'}</span>
                     <ArrowRight className="h-4 w-4" />
@@ -550,10 +515,6 @@ export function EntryAuthView({ initialToken = '', onAuthenticated }: EntryAuthV
               )}
             </AnimatePresence>
           </div>
-
-          <p className="mt-3 text-center text-[11px] text-[#6B655B]">
-            Acesso restrito aos pesquisadores convidados · Cachaça Research Group
-          </p>
         </motion.aside>
       </div>
     </div>

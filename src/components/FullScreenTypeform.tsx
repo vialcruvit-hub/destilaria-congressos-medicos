@@ -10,7 +10,6 @@ import {
   Mail,
   Pencil,
   Plus,
-  Rss,
   Search,
   ThumbsDown,
   ThumbsUp,
@@ -25,11 +24,10 @@ import {
   INTENTIONS_OPTIONS,
   MODALIDADES_OPTIONS,
   PACE_OPTIONS,
-  PET_PEEVES_OPTIONS,
-  PIPELINE_COMPETENCY_GROUPS,
   PREFERRED_ROLES_OPTIONS,
   RESOURCES_OPTIONS,
   SCOPES_OPTIONS,
+  SKILLS_OPTIONS,
   STUDY_TYPES_OPTIONS,
   TRAVEL_OPTIONS,
   WEEKLY_HOURS_OPTIONS,
@@ -53,26 +51,22 @@ interface FullScreenTypeformProps {
     chosenCongressSlugs?: string[]
   ) => Promise<{ ok: boolean; error?: string | null }>;
   onSaveStatusChange?: (status: AutosaveStatus) => void;
-  onNavigateFeed: () => void;
   onNavigateResponses: () => void;
   onNavigateCongresses: () => void;
 }
 
 const STEP_META = [
-  { id: 'welcome', short: 'Identificação', eyebrow: 'Identificação & Publicação' },
-  { id: 'intentions', short: 'Objetivos', eyebrow: 'Objetivos Científicos' },
-  { id: 'liked_areas', short: 'Áreas de interesse', eyebrow: 'Afinidade Temática' },
-  { id: 'disliked_areas', short: 'Áreas a evitar', eyebrow: 'Exclusões Declaradas' },
-  { id: 'study_types', short: 'Delineamentos', eyebrow: 'Preferência Metodológica' },
-  { id: 'experience', short: 'Experiência', eyebrow: 'Histórico em Pesquisa' },
-  { id: 'skills', short: 'Competências', eyebrow: 'Matriz por Fase do Artigo' },
-  { id: 'roles', short: 'Papéis CRediT', eyebrow: 'Função na Célula' },
-  { id: 'time_pace', short: 'Tempo & ritmo', eyebrow: 'Disponibilidade Semanal' },
-  { id: 'resources', short: 'Recursos', eyebrow: 'Infraestrutura & Acessos' },
-  { id: 'pet_peeves', short: 'Governança', eyebrow: 'Combinados de Trabalho' },
-  { id: 'congresses', short: 'Congressos', eyebrow: 'Submissões & Eventos' },
-  { id: 'open_ideas', short: 'Propostas', eyebrow: 'Linhas e Perguntas Abertas' },
-  { id: 'summary', short: 'Síntese', eyebrow: 'Registro Consolidado' },
+  { id: 'welcome', short: 'Identificação', eyebrow: 'Identificação & E-mail' },
+  { id: 'intentions', short: 'Objetivos', eyebrow: 'Objetivos no Grupo' },
+  { id: 'liked_areas', short: 'Áreas de interesse', eyebrow: 'Temas Prioritários' },
+  { id: 'disliked_areas', short: 'Áreas a evitar', eyebrow: 'Exclusões' },
+  { id: 'study_types', short: 'Tipos de estudo', eyebrow: 'Preferência de Formato' },
+  { id: 'experience', short: 'Experiência', eyebrow: 'Histórico Prévio' },
+  { id: 'skills', short: 'Capacidades', eyebrow: 'Já faço × Quero aprender' },
+  { id: 'roles', short: 'Papéis', eyebrow: 'Atuação na Escrita' },
+  { id: 'time_resources', short: 'Tempo & recursos', eyebrow: 'Disponibilidade & Recursos' },
+  { id: 'congresses_open', short: 'Congressos & ideias', eyebrow: 'Eventos & Propostas' },
+  { id: 'summary', short: 'Síntese', eyebrow: 'Perfil Registrado' },
 ] as const;
 
 const TOTAL_STEPS = STEP_META.length;
@@ -86,7 +80,6 @@ export function FullScreenTypeform({
   selectedCongressSlugs,
   onAutoSave,
   onSaveStatusChange,
-  onNavigateFeed,
   onNavigateResponses,
   onNavigateCongresses,
 }: FullScreenTypeformProps) {
@@ -463,12 +456,7 @@ export function FullScreenTypeform({
   };
 
   const toggleMultiQ = (
-    key:
-      | 'intentions'
-      | 'preferred_roles'
-      | 'pace_preferences'
-      | 'available_resources'
-      | 'group_pet_peeves',
+    key: 'intentions' | 'preferred_roles' | 'pace_preferences' | 'available_resources',
     value: string
   ) => {
     const list = q[key];
@@ -489,8 +477,8 @@ export function FullScreenTypeform({
   const institutionalHint = isInstitutionalEmailHint(publicationEmail);
 
   return (
-    <div className="flex min-h-[calc(100vh-72px)] flex-col">
-      {/* Slim razor-thin progress line + live save indicator */}
+    <div className="flex min-h-[calc(100vh-69px)] flex-col">
+      {/* Barra fina de progresso */}
       <div className="w-full bg-[#EAE2D3]">
         <motion.div
           className="h-1 bg-[#B7CC49]"
@@ -500,15 +488,15 @@ export function FullScreenTypeform({
         />
       </div>
 
-      {/* Main Centered Typeform Canvas */}
+      {/* Área central em tela inteira */}
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-5 py-9 sm:px-8 sm:py-12">
         <AnimatePresence mode="wait" custom={direction}>
           <motion.section
             key={step}
             custom={direction}
-            initial={{ opacity: 0, y: direction * 22 }}
+            initial={{ opacity: 0, y: direction * 20 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: direction * -22 }}
+            exit={{ opacity: 0, y: direction * -20 }}
             transition={{ type: 'spring', stiffness: 300, damping: 28 }}
             className="w-full space-y-6"
           >
@@ -551,26 +539,24 @@ export function FullScreenTypeform({
                     Olá, {firstName}.
                   </h1>
                   <p className="mt-2.5 max-w-xl text-sm sm:text-base leading-relaxed text-[#5C554C]">
-                    Este mapeamento técnico orienta a formação das células de escrita e a alocação
-                    de competências do <strong>Cachaça Research Group</strong>. Cada resposta é
-                    salva automaticamente.
+                    Preencha seu perfil científico abaixo. Todas as respostas ficam salvas na hora
+                    para orientar a formação dos grupos de escrita.
                   </p>
                 </div>
 
-                {/* Dados nominais do convite */}
-                <div className="rounded-3xl border-2 border-[#211F1C] bg-white p-5 shadow-[4px_4px_0px_#211F1C]">
+                <div className="rounded-3xl border-2 border-[#211F1C] bg-white p-6 shadow-[4px_4px_0px_#211F1C]">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="text-[11px] font-bold uppercase tracking-wider text-[#6B655B]">
-                        Identificação do pesquisador
+                        Dados nominais
                       </div>
                       {!editingIdentity && (
-                        <div className="mt-1.5 space-y-0.5 text-sm text-[#211F1C]">
+                        <div className="mt-1 space-y-0.5 text-sm text-[#211F1C]">
                           <div className="font-display text-base font-extrabold">
                             {fullName || 'Nome não informado'}
                           </div>
                           <div className="text-[#5C554C]">
-                            {institution || 'Clique em editar para informar instituição'}
+                            {institution || 'Instituição não informada'}
                           </div>
                         </div>
                       )}
@@ -578,7 +564,7 @@ export function FullScreenTypeform({
                     <button
                       type="button"
                       onClick={() => setEditingIdentity((v) => !v)}
-                      className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-bold text-[#5C554C] hover:bg-[#FAF7F1] hover:text-[#211F1C]"
+                      className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-bold text-[#5C554C] hover:bg-[#FAF7F1] hover:text-[#211F1C]"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                       <span>{editingIdentity ? 'Concluir' : 'Editar'}</span>
@@ -589,7 +575,7 @@ export function FullScreenTypeform({
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
                       <div>
                         <label className="mb-1 block text-xs font-bold text-[#211F1C]">
-                          Nome completo (como constará nos artigos)
+                          Nome completo
                         </label>
                         <input
                           type="text"
@@ -599,7 +585,7 @@ export function FullScreenTypeform({
                             setFullName(v);
                             scheduleSave(450, { fullName: v });
                           }}
-                          className="w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 py-2 text-sm focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                          className="h-10 w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 text-sm focus:border-[#211F1C] focus:bg-white focus:outline-none"
                         />
                       </div>
                       <div>
@@ -614,19 +600,18 @@ export function FullScreenTypeform({
                             setInstitution(v);
                             scheduleSave(450, { institution: v });
                           }}
-                          placeholder="Ex.: FMUSP, UNIFESP, UNICAMP..."
-                          className="w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 py-2 text-sm focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                          placeholder="Ex.: FMUSP, UNIFESP, UNICAMP"
+                          className="h-10 w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 text-sm focus:border-[#211F1C] focus:bg-white focus:outline-none"
                         />
                       </div>
                     </div>
                   )}
 
-                  {/* E-mail Oficial de Publicações + ORCID */}
-                  <div className="mt-4 grid gap-3.5 border-t border-[#EFE8DA] pt-4 sm:grid-cols-3">
+                  <div className="mt-5 grid gap-4 border-t border-[#EFE8DA] pt-5 sm:grid-cols-3">
                     <div className="sm:col-span-2">
                       <label className="mb-1 flex items-center gap-1.5 text-xs font-extrabold text-[#211F1C]">
                         <Mail className="h-3.5 w-3.5 text-[#5A6D1F]" />
-                        <span>E-mail oficial para publicações e submissões *</span>
+                        <span>E-mail oficial para publicações *</span>
                       </label>
                       <input
                         type="email"
@@ -637,17 +622,16 @@ export function FullScreenTypeform({
                           scheduleSave(450, { publicationEmail: v });
                         }}
                         placeholder="ex.: seu.nome.med@gmail.com"
-                        className="w-full rounded-xl border-2 border-[#211F1C]/40 bg-[#FAF7F1] px-3.5 py-2.5 text-sm font-medium text-[#211F1C] focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                        className="h-11 w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3.5 text-sm font-medium text-[#211F1C] focus:border-[#211F1C] focus:bg-white focus:outline-none"
                       />
                       <p className="mt-1.5 text-[11px] leading-relaxed text-[#5C554C]">
-                        Informe preferencialmente um <strong>e-mail pessoal não institucional</strong>{' '}
-                        (ex.: Gmail) para agilidade nas notificações de coautoria, ScholarOne,
-                        PROSPERO e entregas editoriais sem risco de expiração de vínculo.
+                        Informe preferencialmente um <strong>e-mail não institucional</strong> (ex.:
+                        Gmail) para maior agilidade nas submissões, coautorias e entregas de artigos.
                       </p>
                       {institutionalHint && (
-                        <div className="mt-1.5 rounded-xl border border-[#D49A4A] bg-[#FDF6E9] px-3 py-1.5 text-[11px] font-semibold text-[#7A4F16]">
-                          Domínio institucional detectado — recomendamos um e-mail pessoal contínuo
-                          para maior agilidade nos envios e portais de revistas.
+                        <div className="mt-2 rounded-xl border border-[#D49A4A] bg-[#FDF6E9] px-3 py-1.5 text-[11px] font-semibold text-[#7A4F16]">
+                          Domínio institucional detectado — dê preferência a um e-mail pessoal para
+                          agilidade nos envios e entregas.
                         </div>
                       )}
                     </div>
@@ -661,11 +645,8 @@ export function FullScreenTypeform({
                         value={q.orcid}
                         onChange={(e) => updateQ({ orcid: e.target.value }, false)}
                         placeholder="0000-0000-0000-0000"
-                        className="w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 py-2.5 font-mono text-xs text-[#211F1C] focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                        className="h-11 w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 font-mono text-xs text-[#211F1C] focus:border-[#211F1C] focus:bg-white focus:outline-none"
                       />
-                      <p className="mt-1.5 text-[11px] text-[#6B655B]">
-                        Identificador único exigido pela maioria dos periódicos indexados.
-                      </p>
                     </div>
                   </div>
                 </div>
@@ -686,9 +667,9 @@ export function FullScreenTypeform({
                             setAcademicStage(stage);
                             scheduleSave(120, { academicStage: stage });
                           }}
-                          className={`rounded-2xl border-2 px-4 py-2 text-xs sm:text-sm font-bold transition-all ${
+                          className={`h-9 rounded-xl border-2 px-3.5 text-xs font-bold transition-all ${
                             active
-                              ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[3px_3px_0px_#211F1C]'
+                              ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
                               : 'border-[#DDD4C4] bg-white text-[#3F3B35] hover:border-[#211F1C]'
                           }`}
                         >
@@ -701,15 +682,15 @@ export function FullScreenTypeform({
               </div>
             )}
 
-            {/* STEP 1: Objectives / Intentions */}
+            {/* STEP 1: Objetivos */}
             {step === 1 && (
               <div className="space-y-6">
                 <div>
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    Quais são seus objetivos principais dentro do grupo?
+                    Quais são seus objetivos dentro do grupo?
                   </h1>
                   <p className="mt-2 text-sm text-[#5C554C]">
-                    Selecione todas as frentes alinhadas à sua meta científica para este ciclo.
+                    Selecione todas as opções que correspondem às suas metas atuais.
                   </p>
                 </div>
 
@@ -724,7 +705,7 @@ export function FullScreenTypeform({
                         onClick={() => toggleMultiQ('intentions', opt.id)}
                         className={`flex items-start justify-between gap-3 rounded-2xl border-2 p-4 text-left transition-all ${
                           active
-                            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[4px_4px_0px_#211F1C]'
+                            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[3px_3px_0px_#211F1C]'
                             : 'border-[#DDD4C4] bg-white text-[#211F1C] hover:border-[#211F1C]'
                         }`}
                       >
@@ -754,16 +735,15 @@ export function FullScreenTypeform({
               </div>
             )}
 
-            {/* STEP 2: Liked Areas */}
+            {/* STEP 2: Áreas de interesse */}
             {step === 2 && (
               <div className="space-y-5">
                 <div>
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    Quais áreas e especialidades você tem interesse prioritário em pesquisar?
+                    Quais áreas você tem interesse em pesquisar?
                   </h1>
                   <p className="mt-2 text-sm text-[#5C554C]">
-                    Selecione as temáticas em que deseja compor células de escrita ou adicione temas
-                    específicos.
+                    Marque as especialidades ou tópicos de sua preferência, ou adicione outro tema.
                   </p>
                 </div>
 
@@ -774,8 +754,8 @@ export function FullScreenTypeform({
                       type="text"
                       value={likedSearch}
                       onChange={(e) => setLikedSearch(e.target.value)}
-                      placeholder="Buscar especialidade (ex.: Cardiologia, IA, Neurologia)..."
-                      className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white py-2.5 pl-10 pr-4 text-sm focus:border-[#211F1C] focus:outline-none"
+                      placeholder="Buscar especialidade..."
+                      className="h-10 w-full rounded-xl border-2 border-[#DDD4C4] bg-white pl-10 pr-4 text-sm focus:border-[#211F1C] focus:outline-none"
                     />
                   </div>
                   <div className="flex gap-2">
@@ -790,12 +770,12 @@ export function FullScreenTypeform({
                         }
                       }}
                       placeholder="Outro tema..."
-                      className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white px-3.5 py-2.5 text-sm sm:w-44 focus:border-[#211F1C] focus:outline-none"
+                      className="h-10 w-full rounded-xl border-2 border-[#DDD4C4] bg-white px-3.5 text-sm sm:w-44 focus:border-[#211F1C] focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={addCustomLiked}
-                      className="inline-flex items-center gap-1 rounded-2xl border-2 border-[#211F1C] bg-[#F3D2A2] px-3.5 text-xs font-extrabold text-[#211F1C] hover:bg-[#EFC384]"
+                      className="inline-flex h-10 items-center gap-1 rounded-xl border-2 border-[#211F1C] bg-[#F3D2A2] px-3.5 text-xs font-extrabold text-[#211F1C] hover:bg-[#EFC384]"
                     >
                       <Plus className="h-4 w-4" />
                       <span>Adicionar</span>
@@ -831,7 +811,7 @@ export function FullScreenTypeform({
                         key={area}
                         type="button"
                         onClick={() => toggleLikedArea(area)}
-                        className={`inline-flex items-center gap-1.5 rounded-full border-2 px-3.5 py-1.5 text-xs font-bold transition-all ${
+                        className={`inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-3.5 text-xs font-bold transition-all ${
                           active
                             ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
                             : 'border-[#DDD4C4] bg-white text-[#3F3B35] hover:border-[#211F1C]'
@@ -846,16 +826,15 @@ export function FullScreenTypeform({
               </div>
             )}
 
-            {/* STEP 3: Disliked Areas */}
+            {/* STEP 3: Áreas a evitar */}
             {step === 3 && (
               <div className="space-y-5">
                 <div>
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    Quais áreas você prefere excluir das suas alocações?
+                    Quais áreas você prefere não pesquisar?
                   </h1>
                   <p className="mt-2 text-sm text-[#5C554C]">
-                    Registrar restrições explícitas evita direcionamentos incompatíveis durante a
-                    montagem das células de escrita.
+                    Definir temas que prefere evitar ajuda a direcionar melhor os grupos.
                   </p>
                 </div>
 
@@ -867,7 +846,7 @@ export function FullScreenTypeform({
                       value={dislikedSearch}
                       onChange={(e) => setDislikedSearch(e.target.value)}
                       placeholder="Filtrar áreas a evitar..."
-                      className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white py-2.5 pl-10 pr-4 text-sm focus:border-[#211F1C] focus:outline-none"
+                      className="h-10 w-full rounded-xl border-2 border-[#DDD4C4] bg-white pl-10 pr-4 text-sm focus:border-[#211F1C] focus:outline-none"
                     />
                   </div>
                   <div className="flex gap-2">
@@ -882,12 +861,12 @@ export function FullScreenTypeform({
                         }
                       }}
                       placeholder="Outro assunto a evitar..."
-                      className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white px-3.5 py-2.5 text-sm sm:w-52 focus:border-[#211F1C] focus:outline-none"
+                      className="h-10 w-full rounded-xl border-2 border-[#DDD4C4] bg-white px-3.5 text-sm sm:w-52 focus:border-[#211F1C] focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={addCustomDisliked}
-                      className="inline-flex items-center gap-1 rounded-2xl border-2 border-[#211F1C] bg-[#F6DFD5] px-3.5 text-xs font-extrabold text-[#7D3B23] hover:bg-[#F0CFC0]"
+                      className="inline-flex h-10 items-center gap-1 rounded-xl border-2 border-[#211F1C] bg-[#F6DFD5] px-3.5 text-xs font-extrabold text-[#7D3B23] hover:bg-[#F0CFC0]"
                     >
                       <Plus className="h-4 w-4" />
                       <span>Adicionar</span>
@@ -923,7 +902,7 @@ export function FullScreenTypeform({
                         key={area}
                         type="button"
                         onClick={() => toggleDislikedArea(area)}
-                        className={`inline-flex items-center gap-1.5 rounded-full border-2 px-3.5 py-1.5 text-xs font-bold transition-all ${
+                        className={`inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-3.5 text-xs font-bold transition-all ${
                           active
                             ? 'border-[#7D3B23] bg-[#F6DFD5] text-[#7D3B23] shadow-[2px_2px_0px_#7D3B23]'
                             : 'border-[#DDD4C4] bg-white text-[#3F3B35] hover:border-[#7D3B23]'
@@ -938,16 +917,16 @@ export function FullScreenTypeform({
               </div>
             )}
 
-            {/* STEP 4: Study Types — Curto vs Não Curto */}
+            {/* STEP 4: Tipos de estudo */}
             {step === 4 && (
               <div className="space-y-5">
                 <div>
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    Quais delineamentos metodológicos você prioriza ou prefere evitar?
+                    Quais tipos de estudo você gosta ou prefere evitar?
                   </h1>
                   <p className="mt-2 text-sm text-[#5C554C]">
-                    Marque <strong>Curto</strong> ou <strong>Não curto</strong> nos formatos em que
-                    possui posição definida.
+                    Indique <strong>Curto</strong> ou <strong>Não curto</strong> nos formatos em que
+                    já tem preferência definida.
                   </p>
                 </div>
 
@@ -972,7 +951,7 @@ export function FullScreenTypeform({
                             whileTap={{ scale: 0.94 }}
                             type="button"
                             onClick={() => toggleStudySentiment(item.id, 'like')}
-                            className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold transition-all ${
+                            className={`inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
                               liked
                                 ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
                                 : 'border-[#E4DDD0] bg-[#FAF7F1] text-[#5C554C] hover:border-[#211F1C]'
@@ -986,7 +965,7 @@ export function FullScreenTypeform({
                             whileTap={{ scale: 0.94 }}
                             type="button"
                             onClick={() => toggleStudySentiment(item.id, 'dislike')}
-                            className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold transition-all ${
+                            className={`inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
                               disliked
                                 ? 'border-[#7D3B23] bg-[#F6DFD5] text-[#7D3B23] shadow-[2px_2px_0px_#7D3B23]'
                                 : 'border-[#E4DDD0] bg-[#FAF7F1] text-[#5C554C] hover:border-[#7D3B23]'
@@ -1003,16 +982,15 @@ export function FullScreenTypeform({
               </div>
             )}
 
-            {/* STEP 5: Experience Level */}
+            {/* STEP 5: Experiência prévia */}
             {step === 5 && (
               <div className="space-y-5">
                 <div>
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    Qual seu nível atual de experiência em produção científica?
+                    Qual sua experiência prévia com pesquisa?
                   </h1>
                   <p className="mt-2 text-sm text-[#5C554C]">
-                    Permite balancear pesquisadores experientes e membros em capacitação na mesma
-                    célula.
+                    Ajuda a equilibrar membros com prática em escrita e membros iniciantes.
                   </p>
                 </div>
 
@@ -1027,7 +1005,7 @@ export function FullScreenTypeform({
                         onClick={() => updateQ({ experience_level: lvl.id }, true)}
                         className={`flex w-full items-center gap-3.5 rounded-2xl border-2 p-3.5 text-left transition-all ${
                           active
-                            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[4px_4px_0px_#211F1C]'
+                            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[3px_3px_0px_#211F1C]'
                             : 'border-[#DDD4C4] bg-white text-[#211F1C] hover:border-[#211F1C]'
                         }`}
                       >
@@ -1055,105 +1033,86 @@ export function FullScreenTypeform({
 
                 <div>
                   <label className="mb-1.5 block text-xs font-bold text-[#211F1C]">
-                    Síntese de publicações, submissões ou projetos anteriores (opcional)
+                    Experiências anteriores ou publicações (opcional)
                   </label>
                   <input
                     type="text"
                     value={q.past_experience_note}
                     onChange={(e) => updateQ({ past_experience_note: e.target.value }, false)}
-                    placeholder="Ex.: Coautoria em revisão narrativa e apresentação em congresso nacional..."
-                    className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white px-4 py-2.5 text-sm focus:border-[#211F1C] focus:outline-none"
+                    placeholder="Ex.: Participei de 1 revisão na faculdade ou apresentei pôster..."
+                    className="h-11 w-full rounded-xl border-2 border-[#DDD4C4] bg-white px-4 text-sm focus:border-[#211F1C] focus:outline-none"
                   />
                 </div>
               </div>
             )}
 
-            {/* STEP 6: 6-Phase Competency Matrix — Já executo vs Quero desenvolver */}
+            {/* STEP 6: Capacidades — Já faço × Quero aprender */}
             {step === 6 && (
               <div className="space-y-5">
                 <div>
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    Competências por fase do manuscrito: o que já executa e o que quer desenvolver?
+                    O que você já faz hoje e o que gostaria de aprender?
                   </h1>
                   <p className="mt-2 text-sm text-[#5C554C]">
-                    Estruturado nas 6 fases reais da esteira científica para identificar cobertura
-                    técnica, pares de mentoria e eventuais gargalos do grupo.
+                    Permite identificar quem já domina cada etapa e quem quer desenvolvê-la em
+                    conjunto.
                   </p>
                 </div>
 
-                <div className="space-y-4">
-                  {PIPELINE_COMPETENCY_GROUPS.map((group) => (
-                    <div
-                      key={group.phaseNumber}
-                      className="overflow-hidden rounded-3xl border-2 border-[#211F1C] bg-white shadow-[4px_4px_0px_#211F1C]"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7DFD2] bg-[#FDF6E9] px-4 py-2.5">
-                        <span className="font-display text-xs font-extrabold text-[#211F1C]">
-                          {group.phaseTitle}
+                <div className="divide-y divide-[#E7DFD2] overflow-hidden rounded-3xl border-2 border-[#211F1C] bg-white shadow-[4px_4px_0px_#211F1C]">
+                  {SKILLS_OPTIONS.map((skill) => {
+                    const has = q.skills_have.includes(skill);
+                    const wants = q.skills_want_to_learn.includes(skill);
+                    return (
+                      <div
+                        key={skill}
+                        className="flex flex-col justify-between gap-2 px-4 py-3 sm:flex-row sm:items-center"
+                      >
+                        <span className="text-xs sm:text-sm font-semibold text-[#211F1C]">
+                          {skill}
                         </span>
-                        <span className="font-mono text-[10px] font-bold text-[#6B655B]">
-                          {group.standardRef}
-                        </span>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <motion.button
+                            whileTap={{ scale: 0.94 }}
+                            type="button"
+                            onClick={() => toggleSkillMode(skill, 'have')}
+                            className={`h-9 rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
+                              has
+                                ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
+                                : 'border-[#E4DDD0] bg-[#FAF7F1] text-[#5C554C] hover:border-[#211F1C]'
+                            }`}
+                          >
+                            Já faço
+                          </motion.button>
+                          <motion.button
+                            whileTap={{ scale: 0.94 }}
+                            type="button"
+                            onClick={() => toggleSkillMode(skill, 'want')}
+                            className={`h-9 rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
+                              wants
+                                ? 'border-[#211F1C] bg-[#F3D2A2] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
+                                : 'border-[#E4DDD0] bg-[#FAF7F1] text-[#5C554C] hover:border-[#211F1C]'
+                            }`}
+                          >
+                            Quero aprender
+                          </motion.button>
+                        </div>
                       </div>
-
-                      <div className="divide-y divide-[#EFE8DA]">
-                        {group.skills.map((skill) => {
-                          const has = q.skills_have.includes(skill);
-                          const wants = q.skills_want_to_learn.includes(skill);
-                          return (
-                            <div
-                              key={skill}
-                              className="flex flex-col justify-between gap-2 px-4 py-3 sm:flex-row sm:items-center"
-                            >
-                              <span className="text-xs sm:text-sm font-semibold text-[#211F1C]">
-                                {skill}
-                              </span>
-                              <div className="flex shrink-0 items-center gap-2">
-                                <motion.button
-                                  whileTap={{ scale: 0.94 }}
-                                  type="button"
-                                  onClick={() => toggleSkillMode(skill, 'have')}
-                                  className={`rounded-xl border-2 px-3 py-1 text-xs font-extrabold transition-all ${
-                                    has
-                                      ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
-                                      : 'border-[#E4DDD0] bg-[#FAF7F1] text-[#5C554C] hover:border-[#211F1C]'
-                                  }`}
-                                >
-                                  Já executo
-                                </motion.button>
-                                <motion.button
-                                  whileTap={{ scale: 0.94 }}
-                                  type="button"
-                                  onClick={() => toggleSkillMode(skill, 'want')}
-                                  className={`rounded-xl border-2 px-3 py-1 text-xs font-extrabold transition-all ${
-                                    wants
-                                      ? 'border-[#211F1C] bg-[#F3D2A2] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
-                                      : 'border-[#E4DDD0] bg-[#FAF7F1] text-[#5C554C] hover:border-[#211F1C]'
-                                  }`}
-                                >
-                                  Quero desenvolver
-                                </motion.button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
 
-            {/* STEP 7: Preferred Cell Roles (CRediT) */}
+            {/* STEP 7: Papéis preferidos */}
             {step === 7 && (
               <div className="space-y-5">
                 <div>
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    Em uma célula de 3 a 5 pesquisadores, quais papéis CRediT você prefere
-                    assumir?
+                    Em um projeto, em quais funções você se sente mais confortável?
                   </h1>
                   <p className="mt-2 text-sm text-[#5C554C]">
-                    Selecione as funções em que entrega maior contribuição intelectual e operacional.
+                    Selecione uma ou mais atribuições que prefere assumir.
                   </p>
                 </div>
 
@@ -1166,9 +1125,9 @@ export function FullScreenTypeform({
                         key={roleOpt}
                         type="button"
                         onClick={() => toggleMultiQ('preferred_roles', roleOpt)}
-                        className={`inline-flex items-center gap-2 rounded-2xl border-2 px-4 py-2.5 text-left text-xs sm:text-sm font-bold transition-all ${
+                        className={`inline-flex min-h-10 items-center gap-2 rounded-xl border-2 px-4 py-2 text-left text-xs sm:text-sm font-bold transition-all ${
                           active
-                            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[3px_3px_0px_#211F1C]'
+                            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
                             : 'border-[#DDD4C4] bg-white text-[#211F1C] hover:border-[#211F1C]'
                         }`}
                       >
@@ -1181,16 +1140,15 @@ export function FullScreenTypeform({
               </div>
             )}
 
-            {/* STEP 8: Weekly Hours & Pace */}
+            {/* STEP 8: Disponibilidade & recursos */}
             {step === 8 && (
               <div className="space-y-6">
                 <div>
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    Qual sua disponibilidade semanal realista para projetos científicos?
+                    Disponibilidade semanal e recursos que possui hoje
                   </h1>
                   <p className="mt-2 text-sm text-[#5C554C]">
-                    Dimensionar prazos à rotina clínica/acadêmica garante previsibilidade nas
-                    entregas.
+                    Ajuda a calibrar prazos realistas e aproveitar acessos já existentes no grupo.
                   </p>
                 </div>
 
@@ -1233,149 +1191,90 @@ export function FullScreenTypeform({
                   })}
                 </div>
 
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   <div className="text-xs font-extrabold uppercase tracking-wider text-[#6B655B]">
-                    Cadência e dinâmica de trabalho preferidas
+                    Dinâmica de ritmo preferida
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {PACE_OPTIONS.map((p) => {
                       const active = q.pace_preferences.includes(p);
                       return (
-                        <motion.button
-                          whileTap={{ scale: 0.96 }}
+                        <button
                           key={p}
                           type="button"
                           onClick={() => toggleMultiQ('pace_preferences', p)}
-                          className={`rounded-full border-2 px-3.5 py-1.5 text-xs font-bold transition-all ${
+                          className={`h-9 rounded-xl border-2 px-3 text-xs font-bold transition-all ${
                             active
-                              ? 'border-[#211F1C] bg-[#F3D2A2] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
+                              ? 'border-[#211F1C] bg-[#F3D2A2] text-[#211F1C]'
                               : 'border-[#DDD4C4] bg-white text-[#3F3B35] hover:border-[#211F1C]'
                           }`}
                         >
                           {p}
-                        </motion.button>
+                        </button>
                       );
                     })}
                   </div>
                 </div>
-              </div>
-            )}
 
-            {/* STEP 9: Resources & Possibilities */}
-            {step === 9 && (
-              <div className="space-y-5">
-                <div>
-                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    Quais recursos, acessos ou possibilidades você possui atualmente?
-                  </h1>
-                  <p className="mt-2 text-sm text-[#5C554C]">
-                    Casuísticas hospitalares, orientadores docentes ou bases assinadas ampliam a
-                    capacidade de execução do grupo.
-                  </p>
-                </div>
-
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  {RESOURCES_OPTIONS.map((resOpt) => {
-                    const active = q.available_resources.includes(resOpt);
-                    return (
-                      <motion.button
-                        whileTap={{ scale: 0.98 }}
-                        key={resOpt}
-                        type="button"
-                        onClick={() => toggleMultiQ('available_resources', resOpt)}
-                        className={`flex items-start gap-2.5 rounded-2xl border-2 p-3.5 text-left text-xs sm:text-sm font-bold transition-all ${
-                          active
-                            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[3px_3px_0px_#211F1C]'
-                            : 'border-[#DDD4C4] bg-white text-[#211F1C] hover:border-[#211F1C]'
-                        }`}
-                      >
-                        <span
-                          className={`mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border-2 ${
+                <div className="space-y-2">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-[#6B655B]">
+                    Recursos e acessos disponíveis
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {RESOURCES_OPTIONS.map((resOpt) => {
+                      const active = q.available_resources.includes(resOpt);
+                      return (
+                        <button
+                          key={resOpt}
+                          type="button"
+                          onClick={() => toggleMultiQ('available_resources', resOpt)}
+                          className={`flex items-start gap-2 rounded-xl border-2 p-3 text-left text-xs font-bold transition-all ${
                             active
-                              ? 'border-[#211F1C] bg-white text-[#211F1C]'
-                              : 'border-[#CFC6B8] bg-[#FAF7F1]'
+                              ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C]'
+                              : 'border-[#DDD4C4] bg-white text-[#211F1C] hover:border-[#211F1C]'
                           }`}
                         >
-                          {active && <Check className="h-3 w-3 stroke-[3]" />}
-                        </span>
-                        <span>{resOpt}</span>
-                      </motion.button>
-                    );
-                  })}
+                          <span
+                            className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                              active
+                                ? 'border-[#211F1C] bg-white text-[#211F1C]'
+                                : 'border-[#CFC6B8] bg-[#FAF7F1]'
+                            }`}
+                          >
+                            {active && <Check className="h-3 w-3 stroke-[3]" />}
+                          </span>
+                          <span>{resOpt}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div>
                   <label className="mb-1.5 block text-xs font-bold text-[#211F1C]">
-                    Detalhamento de preceptores, serviços, bases de dados ou ligas (opcional)
+                    Observação sobre orientadores, dados ou recursos (opcional)
                   </label>
-                  <textarea
-                    rows={3}
+                  <input
+                    type="text"
                     value={q.resources_note}
                     onChange={(e) => updateQ({ resources_note: e.target.value }, false)}
-                    placeholder="Ex.: Acesso institucional ao Embase/Web of Science e contato com preceptor de terapia intensiva..."
-                    className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white p-3.5 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:outline-none"
+                    placeholder="Ex.: Acesso institucional ao Embase ou preceptor disponível..."
+                    className="h-11 w-full rounded-xl border-2 border-[#DDD4C4] bg-white px-4 text-sm focus:border-[#211F1C] focus:outline-none"
                   />
                 </div>
               </div>
             )}
 
-            {/* STEP 10: Governance / Pet Peeves */}
-            {step === 10 && (
-              <div className="space-y-5">
+            {/* STEP 9: Congressos & Propostas Abertas */}
+            {step === 9 && (
+              <div className="space-y-6">
                 <div>
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    Quais falhas operacionais você considera críticas para evitar no grupo?
+                    Congressos e ideias abertas de pesquisa
                   </h1>
                   <p className="mt-2 text-sm text-[#5C554C]">
-                    Define os acordos de governança e critérios de permanência em cada célula.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {PET_PEEVES_OPTIONS.map((item) => {
-                    const active = q.group_pet_peeves.includes(item);
-                    return (
-                      <motion.button
-                        whileTap={{ scale: 0.96 }}
-                        key={item}
-                        type="button"
-                        onClick={() => toggleMultiQ('group_pet_peeves', item)}
-                        className={`rounded-2xl border-2 px-4 py-2 text-left text-xs sm:text-sm font-bold transition-all ${
-                          active
-                            ? 'border-[#7D3B23] bg-[#F6DFD5] text-[#7D3B23] shadow-[3px_3px_0px_#7D3B23]'
-                            : 'border-[#DDD4C4] bg-white text-[#3F3B35] hover:border-[#7D3B23]'
-                        }`}
-                      >
-                        {item}
-                      </motion.button>
-                    );
-                  })}
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-[#211F1C]">
-                    Observações sobre combinados de autoria ou fluxo (opcional)
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={q.pet_peeves_note}
-                    onChange={(e) => updateQ({ pet_peeves_note: e.target.value }, false)}
-                    placeholder="Ex.: Pactuar critérios ICMJE e ordem preliminar de autoria antes da fase de extração..."
-                    className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white p-3.5 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:outline-none"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* STEP 11: Congress & Travel Preferences */}
-            {step === 11 && (
-              <div className="space-y-5">
-                <div>
-                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    Estratégia para congressos médicos e apresentações
-                  </h1>
-                  <p className="mt-2 text-sm text-[#5C554C]">
-                    Orienta a priorização de eventos para submissão de resumos e apresentação oral.
+                    Registre seu perfil de participação em eventos e temas livres que gostaria de
+                    desenvolver.
                   </p>
                 </div>
 
@@ -1390,7 +1289,7 @@ export function FullScreenTypeform({
                         onClick={() => updateQ({ travel_disposition: opt.id }, true)}
                         className={`rounded-2xl border-2 p-3.5 text-left text-xs sm:text-sm font-bold transition-all ${
                           active
-                            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[3px_3px_0px_#211F1C]'
+                            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
                             : 'border-[#DDD4C4] bg-white text-[#211F1C] hover:border-[#211F1C]'
                         }`}
                       >
@@ -1402,7 +1301,7 @@ export function FullScreenTypeform({
 
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div>
-                    <div className="mb-2 text-xs font-bold text-[#6B655B]">Modalidade</div>
+                    <div className="mb-1.5 text-xs font-bold text-[#6B655B]">Modalidade</div>
                     <div className="flex flex-wrap gap-1.5">
                       {MODALIDADES_OPTIONS.map((m) => {
                         const active = modalities.includes(m.id);
@@ -1417,7 +1316,7 @@ export function FullScreenTypeform({
                               setModalities(next);
                               scheduleSave(120, { modalities: next });
                             }}
-                            className={`rounded-full border-2 px-3 py-1 text-xs font-bold ${
+                            className={`h-8 rounded-lg border-2 px-2.5 text-xs font-bold ${
                               active
                                 ? 'border-[#211F1C] bg-[#F3D2A2] text-[#211F1C]'
                                 : 'border-[#DDD4C4] bg-white text-[#5C554C]'
@@ -1431,7 +1330,7 @@ export function FullScreenTypeform({
                   </div>
 
                   <div>
-                    <div className="mb-2 text-xs font-bold text-[#6B655B]">Abrangência</div>
+                    <div className="mb-1.5 text-xs font-bold text-[#6B655B]">Abrangência</div>
                     <div className="flex flex-wrap gap-1.5">
                       {SCOPES_OPTIONS.map((sc) => {
                         const active = scopes.includes(sc.id);
@@ -1446,7 +1345,7 @@ export function FullScreenTypeform({
                               setScopes(next);
                               scheduleSave(120, { scopes: next });
                             }}
-                            className={`rounded-full border-2 px-3 py-1 text-xs font-bold ${
+                            className={`h-8 rounded-lg border-2 px-2.5 text-xs font-bold ${
                               active
                                 ? 'border-[#211F1C] bg-[#F3D2A2] text-[#211F1C]'
                                 : 'border-[#DDD4C4] bg-white text-[#5C554C]'
@@ -1460,7 +1359,7 @@ export function FullScreenTypeform({
                   </div>
 
                   <div>
-                    <div className="mb-2 text-xs font-bold text-[#6B655B]">Horizonte</div>
+                    <div className="mb-1.5 text-xs font-bold text-[#6B655B]">Horizonte</div>
                     <div className="flex flex-wrap gap-1.5">
                       {YEARS_OPTIONS.map((y) => {
                         const active = years.includes(y);
@@ -1475,7 +1374,7 @@ export function FullScreenTypeform({
                               setYears(next);
                               scheduleSave(120, { years: next });
                             }}
-                            className={`rounded-full border-2 px-3 py-1 text-xs font-bold tabular-nums ${
+                            className={`h-8 rounded-lg border-2 px-2.5 text-xs font-bold tabular-nums ${
                               active
                                 ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C]'
                                 : 'border-[#DDD4C4] bg-white text-[#5C554C]'
@@ -1489,7 +1388,7 @@ export function FullScreenTypeform({
                   </div>
                 </div>
 
-                <div className="pt-1">
+                <div>
                   <button
                     type="button"
                     onClick={() => setShowCongressSuggestions((v) => !v)}
@@ -1498,7 +1397,7 @@ export function FullScreenTypeform({
                     <span>
                       {showCongressSuggestions
                         ? 'Ocultar congressos compatíveis'
-                        : `Opcional: pré-selecionar congressos compatíveis (${suggestedCongresses.length})`}
+                        : `Opcional: marcar congressos compatíveis (${suggestedCongresses.length})`}
                     </span>
                     <ChevronDown
                       className={`h-3.5 w-3.5 transition-transform ${
@@ -1508,139 +1407,118 @@ export function FullScreenTypeform({
                   </button>
 
                   {showCongressSuggestions && (
-                    <div className="mt-3 max-h-60 space-y-2 overflow-y-auto pr-1">
-                      {suggestedCongresses.length === 0 ? (
-                        <div className="rounded-2xl border border-[#DDD4C4] bg-white p-3 text-xs text-[#6B655B]">
-                          Nenhum evento exato para os filtros selecionados. Utilize a aba Congressos
-                          para explorar todo o calendário.
-                        </div>
-                      ) : (
-                        suggestedCongresses.map((c) => {
-                          const picked = chosenSlugs.includes(c.slug);
-                          return (
-                            <div
-                              key={c.slug}
-                              className={`flex items-start justify-between gap-2 rounded-2xl border-2 p-3 ${
-                                picked
-                                  ? 'border-[#211F1C] bg-[#FDF6E9]'
-                                  : 'border-[#E4DDD0] bg-white'
-                              }`}
+                    <div className="mt-3 max-h-56 space-y-2 overflow-y-auto pr-1">
+                      {suggestedCongresses.map((c) => {
+                        const picked = chosenSlugs.includes(c.slug);
+                        return (
+                          <div
+                            key={c.slug}
+                            className={`flex items-start justify-between gap-2 rounded-2xl border-2 p-3 ${
+                              picked
+                                ? 'border-[#211F1C] bg-[#FDF6E9]'
+                                : 'border-[#E4DDD0] bg-white'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => toggleCongressSlug(c.slug)}
+                              className="flex flex-1 items-start gap-2.5 text-left"
                             >
-                              <button
-                                type="button"
-                                onClick={() => toggleCongressSlug(c.slug)}
-                                className="flex flex-1 items-start gap-2.5 text-left"
+                              <span
+                                className={`mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border-2 ${
+                                  picked
+                                    ? 'border-[#211F1C] bg-[#B7CC49]'
+                                    : 'border-[#BDB4A4] bg-white'
+                                }`}
                               >
-                                <span
-                                  className={`mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border-2 ${
-                                    picked
-                                      ? 'border-[#211F1C] bg-[#B7CC49]'
-                                      : 'border-[#BDB4A4] bg-white'
-                                  }`}
-                                >
-                                  {picked && <Check className="h-3 w-3 stroke-[3]" />}
-                                </span>
-                                <div>
-                                  <div className="font-display text-xs font-bold text-[#211F1C]">
-                                    {c.nome}
-                                  </div>
-                                  <div className="text-[11px] text-[#6B655B]">
-                                    {formatDateRange(c)} · {c.local_formatado}
-                                  </div>
+                                {picked && <Check className="h-3 w-3 stroke-[3]" />}
+                              </span>
+                              <div>
+                                <div className="font-display text-xs font-bold text-[#211F1C]">
+                                  {c.nome}
                                 </div>
-                              </button>
-                              <a
-                                href={buildGoogleSearchUrl(c)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-[#5C554C] hover:bg-[#F3D2A2] hover:text-[#211F1C]"
-                              >
-                                <span>Google</span>
-                                <ExternalLink className="h-3 w-3" />
-                              </a>
-                            </div>
-                          );
-                        })
-                      )}
+                                <div className="text-[11px] text-[#6B655B]">
+                                  {formatDateRange(c)} · {c.local_formatado}
+                                </div>
+                              </div>
+                            </button>
+                            <a
+                              href={buildGoogleSearchUrl(c)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-[#5C554C] hover:bg-[#F3D2A2] hover:text-[#211F1C]"
+                            >
+                              <span>Google</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
-              </div>
-            )}
 
-            {/* STEP 12: Open-ended proposals */}
-            {step === 12 && (
-              <div className="space-y-5">
-                <div>
-                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
-                    Propostas abertas, perguntas clínicas e linhas no radar
-                  </h1>
-                  <p className="mt-2 text-sm text-[#5C554C]">
-                    Essas contribuições orientam diretamente a abertura das primeiras células e o
-                    Feed do Grupo. Salvamento contínuo durante a digitação.
-                  </p>
-                </div>
-
-                <div className="space-y-4">
+                <div className="space-y-4 border-t border-[#E4DDD0] pt-4">
                   <div>
                     <label className="mb-1.5 block text-xs font-extrabold text-[#211F1C]">
-                      1. Perguntas clínicas ou hipóteses que gostaria de estruturar em manuscrito
+                      Temas ou perguntas clínicas que gostaria de transformar em artigo
                     </label>
                     <textarea
                       rows={3}
                       value={q.dream_topics}
                       onChange={(e) => updateQ({ dream_topics: e.target.value }, false)}
-                      placeholder="Ex.: Validação de modelos de IA em radiografia torácica na emergência, manejo multimodal de dor crônica..."
+                      placeholder="Ex.: Uso de IA em triagem de RX de tórax, manejo de dor crônica..."
                       className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white p-3.5 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:outline-none"
                     />
                   </div>
 
-                  <div>
-                    <label className="mb-1.5 block text-xs font-extrabold text-[#211F1C]">
-                      2. Projetos em andamento, séries de casos ou congressos-alvo no radar
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={q.radar_projects}
-                      onChange={(e) => updateQ({ radar_projects: e.target.value }, false)}
-                      placeholder="Ex.: Série de casos cirúrgicos com aprovação ética encaminhada ou interesse em submissão para JPR/CBC..."
-                      className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white p-3.5 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1.5 block text-xs font-extrabold text-[#211F1C]">
-                      3. Restrições de calendário ou sugestões para o funcionamento das células
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={q.ideal_group_vision}
-                      onChange={(e) => updateQ({ ideal_group_vision: e.target.value }, false)}
-                      placeholder="Ex.: Provas de residência em novembro, fluência em língua inglesa/espanhola, janelas livres..."
-                      className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white p-3.5 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:outline-none"
-                    />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-extrabold text-[#211F1C]">
+                        Projetos ou casos já em andamento (opcional)
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={q.radar_projects}
+                        onChange={(e) => updateQ({ radar_projects: e.target.value }, false)}
+                        placeholder="Ex.: Série de casos ou congresso-alvo..."
+                        className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white p-3 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-xs font-extrabold text-[#211F1C]">
+                        Restrições de calendário ou observações (opcional)
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={q.ideal_group_vision}
+                        onChange={(e) => updateQ({ ideal_group_vision: e.target.value }, false)}
+                        placeholder="Ex.: Provas em novembro, fluência em inglês..."
+                        className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white p-3 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:outline-none"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* STEP 13: Summary & Finish */}
-            {step === 13 && (
+            {/* STEP 10: Síntese */}
+            {step === 10 && (
               <div className="space-y-6">
                 <div>
                   <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#211F1C]">
-                    Cadastro metodológico concluído, {firstName}.
+                    Perfil salvo, {firstName}.
                   </h1>
                   <p className="mt-2 text-sm sm:text-base text-[#5C554C]">
-                    Seus dados já integram a matriz de competências e o diretório oficial de
-                    pesquisadores do grupo. É possível retornar a qualquer etapa para atualização.
+                    Seus dados estão consolidados na aba Respostas para visualização coletiva do
+                    grupo.
                   </p>
                 </div>
 
-                <div className="grid gap-3 rounded-3xl border-2 border-[#211F1C] bg-white p-5 shadow-[5px_5px_0px_#211F1C] sm:grid-cols-2">
+                <div className="grid gap-4 rounded-3xl border-2 border-[#211F1C] bg-white p-6 shadow-[4px_4px_0px_#211F1C] sm:grid-cols-2">
                   <div>
                     <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#6B655B]">
-                      E-mail Oficial para Publicações
+                      E-mail para publicações
                     </div>
                     <div className="mt-1 font-mono text-xs font-bold text-[#211F1C]">
                       {publicationEmail || 'Não informado'}
@@ -1666,7 +1544,7 @@ export function FullScreenTypeform({
                         likedAreas.map((a) => (
                           <span
                             key={a}
-                            className="rounded-full bg-[#F2F6DF] px-2.5 py-0.5 text-xs font-bold text-[#211F1C] ring-1 ring-[#211F1C]/20"
+                            className="rounded-full bg-[#F2F6DF] px-2.5 py-0.5 text-xs font-bold text-[#211F1C]"
                           >
                             {a}
                           </span>
@@ -1679,7 +1557,7 @@ export function FullScreenTypeform({
 
                   <div>
                     <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#7D3B23]">
-                      Áreas excluídas ({dislikedAreas.length})
+                      Áreas a evitar ({dislikedAreas.length})
                     </div>
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {dislikedAreas.length > 0 ? (
@@ -1700,7 +1578,7 @@ export function FullScreenTypeform({
                   {q.dream_topics.trim() && (
                     <div className="sm:col-span-2 border-t border-[#EFE8DA] pt-3">
                       <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#6B655B]">
-                        Propostas e perguntas registradas
+                        Temas propostos
                       </div>
                       <p className="mt-1 text-xs leading-relaxed text-[#211F1C]">
                         {q.dream_topics}
@@ -1713,39 +1591,30 @@ export function FullScreenTypeform({
                   <motion.button
                     whileTap={{ scale: 0.97 }}
                     type="button"
-                    onClick={onNavigateFeed}
-                    className="inline-flex items-center gap-2 rounded-2xl border-2 border-[#211F1C] bg-[#B7CC49] px-5 py-3 text-sm font-extrabold text-[#211F1C] shadow-[4px_4px_0px_#211F1C] hover:bg-[#A8BE38]"
+                    onClick={onNavigateResponses}
+                    className="inline-flex h-10 items-center gap-2 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#211F1C] shadow-[2px_2px_0px_#211F1C] hover:bg-[#A8BE38]"
                   >
-                    <Rss className="h-4 w-4" />
-                    <span>Acessar Feed do Grupo</span>
+                    <Users className="h-4 w-4" />
+                    <span>Ver Respostas do Grupo</span>
                     <ArrowRight className="h-4 w-4" />
                   </motion.button>
 
                   <button
                     type="button"
-                    onClick={onNavigateResponses}
-                    className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-[#211F1C] bg-white px-4 py-3 text-xs font-bold text-[#211F1C] hover:bg-[#FDF6E9]"
+                    onClick={onNavigateCongresses}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#D6CCBC] bg-white px-4 text-xs font-bold text-[#211F1C] hover:border-[#211F1C] hover:bg-[#FDF6E9]"
                   >
-                    <Users className="h-3.5 w-3.5" />
-                    <span>Matriz &amp; Respostas</span>
+                    <Calendar className="h-4 w-4" />
+                    <span>Explorar Congressos</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => goToStep(0)}
-                    className="inline-flex items-center gap-1.5 rounded-2xl px-3 py-3 text-xs font-bold text-[#5C554C] hover:text-[#211F1C]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#D6CCBC] bg-white px-4 text-xs font-bold text-[#5C554C] hover:border-[#211F1C] hover:text-[#211F1C]"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                     <span>Revisar etapas</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={onNavigateCongresses}
-                    className="inline-flex items-center gap-1.5 rounded-2xl px-3 py-3 text-xs font-bold text-[#5C554C] hover:text-[#211F1C]"
-                  >
-                    <Calendar className="h-3.5 w-3.5" />
-                    <span>Congressos</span>
                   </button>
                 </div>
               </div>
@@ -1754,14 +1623,14 @@ export function FullScreenTypeform({
         </AnimatePresence>
       </main>
 
-      {/* Minimal Floating Bottom Nav */}
+      {/* Navegação inferior padronizada */}
       <footer className="sticky bottom-0 z-20 border-t border-[#E7DFD2] bg-[#FAF7F1]/92 backdrop-blur-md">
         <div className="relative mx-auto flex max-w-3xl items-center justify-between gap-3 px-5 py-3.5 sm:px-8">
           <button
             type="button"
             onClick={() => goToStep(step - 1)}
             disabled={step === 0}
-            className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-white px-3.5 py-2 text-xs font-extrabold text-[#211F1C] hover:bg-[#FDF6E9] disabled:opacity-35"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#D6CCBC] bg-white px-4 text-xs font-bold text-[#211F1C] hover:border-[#211F1C] hover:bg-[#FDF6E9] disabled:opacity-35"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Voltar</span>
@@ -1771,7 +1640,7 @@ export function FullScreenTypeform({
             <button
               type="button"
               onClick={() => setStepMenuOpen((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD4C4] bg-white px-3 py-1.5 text-xs font-bold text-[#5C554C] hover:border-[#211F1C] hover:text-[#211F1C]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#DDD4C4] bg-white px-3 text-xs font-bold text-[#5C554C] hover:border-[#211F1C] hover:text-[#211F1C]"
             >
               <span className="tabular-nums font-extrabold text-[#211F1C]">
                 {step + 1}/{TOTAL_STEPS}
@@ -1824,7 +1693,7 @@ export function FullScreenTypeform({
                 whileTap={{ scale: 0.96 }}
                 type="button"
                 onClick={() => goToStep(step + 1)}
-                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] px-4 py-2 text-xs font-extrabold text-[#211F1C] shadow-[3px_3px_0px_#211F1C] hover:bg-[#A8BE38]"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#211F1C] shadow-[2px_2px_0px_#211F1C] hover:bg-[#A8BE38]"
               >
                 <span>
                   {step === 0 ? 'Avançar' : step === TOTAL_STEPS - 2 ? 'Concluir' : 'Continuar'}
@@ -1840,9 +1709,9 @@ export function FullScreenTypeform({
                 whileTap={{ scale: 0.96 }}
                 type="button"
                 onClick={onNavigateResponses}
-                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#211F1C] px-4 py-2 text-xs font-extrabold text-[#FAF7F1] shadow-[3px_3px_0px_#B7CC49] hover:bg-[#35322D]"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#211F1C] shadow-[2px_2px_0px_#211F1C] hover:bg-[#A8BE38]"
               >
-                <span>Ver matriz do grupo</span>
+                <span>Ver respostas</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </motion.button>
             )}

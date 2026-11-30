@@ -67,22 +67,6 @@ export interface MemberProfile {
   updated_at?: string;
 }
 
-export type FeedPostCategory = 'proposta' | 'chamada' | 'congresso';
-
-export interface GroupFeedPost {
-  id: string;
-  user_id: string;
-  author_name: string;
-  author_institution: string | null;
-  author_email: string | null;
-  category: FeedPostCategory;
-  title: string;
-  body: string;
-  area: string;
-  congress_slug?: string | null;
-  created_at: string;
-}
-
 export interface MemberCongressInterest {
   id?: number;
   user_id: string;
