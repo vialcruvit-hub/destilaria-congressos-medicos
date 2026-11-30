@@ -153,12 +153,14 @@ export function EntryAuthView({ initialToken = '', onAuthenticated }: EntryAuthV
     }
 
     if (res.isDevAccount) {
+      window.sessionStorage.setItem('crg_just_registered', '1');
       clearUrlToken();
       setLoading(false);
       onAuthenticated(true);
       return;
     }
 
+    window.sessionStorage.setItem('crg_just_registered', '1');
     const { error: signErr } = await supabase.auth.signInWithPassword({
       email: email.trim().toLowerCase(),
       password,
@@ -168,6 +170,7 @@ export function EntryAuthView({ initialToken = '', onAuthenticated }: EntryAuthV
     setLoading(false);
 
     if (signErr) {
+      window.sessionStorage.removeItem('crg_just_registered');
       setMode('login');
       setError('Conta criada com sucesso. Acesse utilizando seu e-mail e senha.');
       return;

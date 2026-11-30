@@ -67,6 +67,13 @@ function getInitialTokenFromUrl(): string {
   return (params.get('token') ?? '').trim().toUpperCase();
 }
 
+function consumeJustRegisteredFlag(): boolean {
+  if (typeof window === 'undefined') return false;
+  const hit = window.sessionStorage.getItem('crg_just_registered') === '1';
+  if (hit) window.sessionStorage.removeItem('crg_just_registered');
+  return hit;
+}
+
 export function App() {
   const [initialInviteToken] = useState<string>(() => getInitialTokenFromUrl());
   const [authChecking, setAuthChecking] = useState(true);
@@ -144,6 +151,9 @@ export function App() {
       }
       setSession(nextSession);
       if (nextSession?.user) {
+        if (consumeJustRegisteredFlag()) {
+          setActiveView('formulario');
+        }
         loadGroupState(nextSession.user.id);
       } else {
         setProfile(null);
@@ -395,7 +405,8 @@ export function App() {
   );
 
   const handleAuthenticated = async (isNewAccount: boolean) => {
-    const targetView: ActiveView = isNewAccount ? 'formulario' : 'respostas';
+    const shouldOpenForm = isNewAccount || consumeJustRegisteredFlag();
+    const targetView: ActiveView = shouldOpenForm ? 'formulario' : 'respostas';
     const devSess = getDevSession();
     if (devSess) {
       setSession(devSess);
