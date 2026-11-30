@@ -123,9 +123,15 @@ export async function upsertMemberProfile(
   };
 }
 
+export function isHiddenAdminAccount(
+  p: Pick<MemberProfile, 'role' | 'full_name'>
+): boolean {
+  return p.role === 'admin' && p.full_name.trim().toLowerCase() === 'coordenação científica';
+}
+
 export async function fetchAllMemberProfiles(): Promise<MemberProfile[]> {
   if (isDevSessionActive()) {
-    return getDevAllProfiles();
+    return getDevAllProfiles().filter((p) => !isHiddenAdminAccount(p));
   }
   const { data, error } = await supabase
     .from('member_profiles')
@@ -136,9 +142,9 @@ export async function fetchAllMemberProfiles(): Promise<MemberProfile[]> {
     console.error('Erro ao buscar membros do grupo:', error);
     return [];
   }
-  return ((data as (Partial<MemberProfile> & { user_id: string })[]) ?? []).map((p) =>
-    normalizeProfile(p)
-  );
+  return ((data as (Partial<MemberProfile> & { user_id: string })[]) ?? [])
+    .map((p) => normalizeProfile(p))
+    .filter((p) => !isHiddenAdminAccount(p));
 }
 
 export async function fetchGroupInterests(): Promise<MemberCongressInterest[]> {

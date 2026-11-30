@@ -27,6 +27,7 @@ import {
   fetchCongressos,
   fetchGroupInterests,
   fetchMemberProfile,
+  isHiddenAdminAccount,
   removeCongressInterest,
   saveCongressInterest,
   supabase,
@@ -214,6 +215,11 @@ export function App() {
     return m;
   }, [allProfiles]);
 
+  const visibleGroupInterests = useMemo(
+    () => groupInterests.filter((i) => profileMap.has(i.user_id)),
+    [groupInterests, profileMap]
+  );
+
   const myInterestSlugs = useMemo(() => {
     const uid = session?.user?.id;
     if (!uid) return new Set<string>();
@@ -222,11 +228,11 @@ export function App() {
 
   const interestCounts = useMemo(() => {
     const m = new Map<string, number>();
-    for (const i of groupInterests) {
+    for (const i of visibleGroupInterests) {
       m.set(i.congress_slug, (m.get(i.congress_slug) ?? 0) + 1);
     }
     return m;
-  }, [groupInterests]);
+  }, [visibleGroupInterests]);
 
   const filteredCongresses = useMemo(() => {
     const q = filters.busca.trim().toLowerCase();
@@ -372,15 +378,17 @@ export function App() {
 
       const updated = res.data;
       setProfile(updated);
-      setAllProfiles((prev) => {
-        const idx = prev.findIndex((p) => p.user_id === updated.user_id);
-        if (idx >= 0) {
-          const next = [...prev];
-          next[idx] = updated;
-          return next;
-        }
-        return [updated, ...prev];
-      });
+      if (!isHiddenAdminAccount(updated)) {
+        setAllProfiles((prev) => {
+          const idx = prev.findIndex((p) => p.user_id === updated.user_id);
+          if (idx >= 0) {
+            const next = [...prev];
+            next[idx] = updated;
+            return next;
+          }
+          return [updated, ...prev];
+        });
+      }
 
       if (chosenCongressSlugs !== undefined) {
         const currentMine = Array.from(myInterestSlugs);
@@ -618,8 +626,9 @@ export function App() {
                   <GroupResponsesView
                     profiles={allProfiles}
                     congressos={congressos}
-                    interests={groupInterests}
+                    interests={visibleGroupInterests}
                     currentUserId={session.user.id}
+                    isAdminOnlyAccount={Boolean(profile && isHiddenAdminAccount(profile))}
                     onEditMine={() => setActiveView('formulario')}
                   />
                 )}
@@ -663,7 +672,7 @@ export function App() {
                       onChange={setFilters}
                       quickLens={quickLens}
                       onQuickLensChange={setQuickLens}
-                      hasGroupInterests={groupInterests.length > 0}
+                      hasGroupInterests={visibleGroupInterests.length > 0}
                       hasMyAreas={(profile?.areas_of_interest.length ?? 0) > 0}
                       availableThemes={availableThemes}
                       availableMonths={availableMonths}
@@ -763,7 +772,7 @@ export function App() {
             }
             colleagueInterests={
               detailTarget
-                ? groupInterests.filter((i) => i.congress_slug === detailTarget.slug)
+                ? visibleGroupInterests.filter((i) => i.congress_slug === detailTarget.slug)
                 : []
             }
             profileMap={profileMap}

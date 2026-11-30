@@ -34,21 +34,29 @@ import {
   formatDateRange,
 } from '../lib/formatters';
 
+import { isHiddenAdminAccount } from '../lib/supabase';
+
 interface GroupResponsesViewProps {
   profiles: MemberProfile[];
   congressos: Congresso[];
   interests: MemberCongressInterest[];
   currentUserId: string;
+  isAdminOnlyAccount?: boolean;
   onEditMine: () => void;
 }
 
 export function GroupResponsesView({
-  profiles,
+  profiles: rawProfiles,
   congressos,
   interests,
   currentUserId,
+  isAdminOnlyAccount = false,
   onEditMine,
 }: GroupResponsesViewProps) {
+  const profiles = useMemo(
+    () => rawProfiles.filter((p) => !isHiddenAdminAccount(p)),
+    [rawProfiles]
+  );
   const [selectedAreaFilter, setSelectedAreaFilter] = useState<string | null>(null);
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -264,14 +272,16 @@ export function GroupResponsesView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={onEditMine}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#18181B] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#18181B] shadow-[2px_2px_0px_#18181B] hover:bg-[#A5BC35]"
-          >
-            <Pencil className="h-3.5 w-3.5" />
-            <span>Editar formulário</span>
-          </button>
+          {!isAdminOnlyAccount && (
+            <button
+              type="button"
+              onClick={onEditMine}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#18181B] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#18181B] shadow-[2px_2px_0px_#18181B] hover:bg-[#A5BC35]"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              <span>Editar formulário</span>
+            </button>
+          )}
 
           <button
             type="button"
