@@ -74,7 +74,7 @@ export function ExportModal({ open, onClose, items, isSelection }: ExportModalPr
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-[#211F1C]/45 backdrop-blur-xs"
+            className="absolute inset-0 bg-[#18181B]/35 backdrop-blur-xs"
           />
 
           <motion.div
@@ -82,31 +82,31 @@ export function ExportModal({ open, onClose, items, isSelection }: ExportModalPr
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 12 }}
             transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-            className="relative z-10 flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border-2 border-[#211F1C] bg-[#FAF7F1] shadow-[8px_8px_0px_#211F1C]"
+            className="relative z-10 flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-[#E4E4E7] bg-white shadow-2xl"
           >
-            <div className="flex items-start justify-between border-b-2 border-[#211F1C] bg-[#FDF6E9] px-5 py-4">
+            <div className="flex items-start justify-between border-b border-[#E4E4E7] bg-[#FAFAFA] px-5 py-4">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#5A6D1F]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#3F520F]">
                   {isSelection ? 'Lista selecionada' : 'Lista filtrada atual'}
                 </span>
-                <h2 className="mt-0.5 font-display text-lg sm:text-xl font-extrabold text-[#211F1C]">
+                <h2 className="mt-0.5 font-display text-lg sm:text-xl font-extrabold text-[#18181B]">
                   Exportar {items.length} {items.length === 1 ? 'congresso' : 'congressos'}
                 </h2>
-                <p className="text-xs text-[#6B655B]">
+                <p className="text-xs text-[#52525B]">
                   Pronto para compartilhar por e-mail, atas de reunião ou abrir em planilhas.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border-2 border-[#211F1C] bg-white p-1.5 text-[#211F1C] transition-colors hover:bg-[#F3D2A2]"
+                className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#D4D4D8] bg-white text-[#18181B] transition-colors hover:border-[#18181B] hover:bg-[#F4F4F5]"
                 aria-label="Fechar exportação"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-1.5 border-b border-[#E4DDD0] bg-white px-5 py-3">
+            <div className="flex flex-wrap gap-1.5 border-b border-[#E4E4E7] bg-white px-5 py-3">
               {tabs.map((t) => {
                 const Icon = t.icon;
                 const active = tab === t.id;
@@ -117,8 +117,8 @@ export function ExportModal({ open, onClose, items, isSelection }: ExportModalPr
                     onClick={() => setTab(t.id)}
                     className={`inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-3.5 text-xs font-bold transition-all ${
                       active
-                        ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
-                        : 'border-[#DDD4C4] bg-[#FAF7F1] text-[#3F3B35] hover:border-[#211F1C]'
+                        ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B] shadow-[2px_2px_0px_#18181B]'
+                        : 'border-[#E4E4E7] bg-[#FAFAFA] text-[#3F3F46] hover:border-[#18181B]'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -128,25 +128,25 @@ export function ExportModal({ open, onClose, items, isSelection }: ExportModalPr
               })}
             </div>
 
-            <div className="flex-1 overflow-auto p-5">
-              <pre className="whitespace-pre-wrap rounded-2xl border border-[#DDD4C4] bg-white p-4 font-mono text-xs leading-relaxed text-[#211F1C]">
+            <div className="flex-1 overflow-auto bg-[#FAFAFA] p-5">
+              <pre className="whitespace-pre-wrap rounded-2xl border border-[#E4E4E7] bg-white p-4 font-mono text-xs leading-relaxed text-[#18181B]">
                 {content}
               </pre>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#211F1C] bg-white px-5 py-3.5">
-              <span className="text-xs text-[#6B655B]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E4E7] bg-white px-5 py-3.5">
+              <span className="text-xs text-[#71717A]">
                 Cachaça Research Group ·{' '}
-                <strong className="text-[#211F1C]">{tab.toUpperCase()}</strong>
+                <strong className="text-[#18181B]">{tab.toUpperCase()}</strong>
               </span>
               <div className="flex flex-wrap items-center gap-2">
                 <motion.button
                   whileTap={{ scale: 0.96 }}
                   type="button"
                   onClick={handleCopy}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#D6CCBC] bg-white px-4 text-xs font-bold text-[#211F1C] hover:border-[#211F1C] hover:bg-[#FDF6E9]"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#D4D4D8] bg-white px-4 text-xs font-bold text-[#18181B] hover:border-[#18181B] hover:bg-[#F4F4F5]"
                 >
-                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                  {copied ? <Check className="h-4 w-4 text-[#3F520F]" /> : <Copy className="h-4 w-4" />}
                   <span>{copied ? 'Copiado!' : 'Copiar texto'}</span>
                 </motion.button>
 
@@ -154,7 +154,7 @@ export function ExportModal({ open, onClose, items, isSelection }: ExportModalPr
                   whileTap={{ scale: 0.96 }}
                   type="button"
                   onClick={handleDownload}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#211F1C] shadow-[2px_2px_0px_#211F1C] hover:bg-[#A8BE38]"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#18181B] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#18181B] shadow-[2px_2px_0px_#18181B] hover:bg-[#A5BC35]"
                 >
                   <Download className="h-4 w-4" />
                   <span>Baixar arquivo</span>

@@ -48,19 +48,19 @@ export function CongressTable({
 }: CongressTableProps) {
   if (items.length === 0) {
     return (
-      <div className="rounded-3xl border-2 border-[#211F1C] bg-white px-6 py-14 text-center shadow-[5px_5px_0px_#211F1C]">
+      <div className="rounded-3xl border border-[#E4E4E7] bg-white px-6 py-14 text-center shadow-xs">
         <EmptyCaneIllustration />
-        <h3 className="font-display text-lg font-bold text-[#211F1C]">
+        <h3 className="font-display text-lg font-bold text-[#18181B]">
           Nenhum congresso encontrado com esses filtros
         </h3>
-        <p className="mx-auto mt-1 max-w-md text-sm text-[#6B655B]">
+        <p className="mx-auto mt-1 max-w-md text-sm text-[#52525B]">
           Experimente remover um dos filtros ativos ou buscar por outra cidade ou especialidade.
         </p>
         <motion.button
           whileTap={{ scale: 0.96 }}
           type="button"
           onClick={onClearFilters}
-          className="mt-5 inline-flex items-center gap-2 rounded-2xl border-2 border-[#211F1C] bg-[#F3D2A2] px-4 py-2 text-xs font-bold text-[#211F1C] shadow-[2px_2px_0px_#211F1C] hover:bg-[#EFC384]"
+          className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl border-2 border-[#18181B] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#18181B] shadow-[2px_2px_0px_#18181B] hover:bg-[#A5BC35]"
         >
           Limpar todos os filtros
         </motion.button>
@@ -79,7 +79,7 @@ export function CongressTable({
           <button
             type="button"
             onClick={onToggleSelectAllFiltered}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-[#5C554C] hover:text-[#211F1C]"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-[#52525B] hover:text-[#18181B]"
           >
             <CheckboxBox checked={allSelected} indeterminate={someSelected} />
             <span>
@@ -104,15 +104,15 @@ export function CongressTable({
                 transition={{ duration: 0.22, delay: Math.min(idx * 0.015, 0.22) }}
                 whileHover={{ y: -3 }}
                 onClick={() => onOpenDetail(c)}
-                className={`group relative flex cursor-pointer flex-col justify-between rounded-3xl border-2 p-4 transition-shadow ${
+                className={`group relative flex cursor-pointer flex-col justify-between rounded-3xl border p-4 transition-all ${
                   checked
-                    ? 'border-[#211F1C] bg-[#FDF6E9] shadow-[5px_5px_0px_#B7CC49]'
-                    : 'border-[#211F1C] bg-white shadow-[4px_4px_0px_#211F1C] hover:shadow-[6px_6px_0px_#211F1C]'
+                    ? 'border-[#18181B] bg-[#F4F8E4] shadow-[4px_4px_0px_#B7CC49]'
+                    : 'border-[#E4E4E7] bg-white shadow-xs hover:border-[#18181B] hover:shadow-md'
                 }`}
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <span className="inline-flex items-center rounded-full border border-[#211F1C] bg-[#F2F6DF] px-2.5 py-0.5 text-[11px] font-bold text-[#211F1C]">
+                    <span className="inline-flex items-center rounded-full border border-[#D9E79E] bg-[#F4F8E4] px-2.5 py-0.5 text-[11px] font-bold text-[#3F520F]">
                       {c.tema_principal}
                     </span>
 
@@ -131,8 +131,8 @@ export function CongressTable({
                         }
                         className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-bold transition-colors ${
                           interested
-                            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C]'
-                            : 'border-[#DCD3C4] bg-[#FAF7F1] text-[#5C554C] hover:border-[#211F1C] hover:text-[#211F1C]'
+                            ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B]'
+                            : 'border-[#E4E4E7] bg-[#FAFAFA] text-[#52525B] hover:border-[#18181B] hover:text-[#18181B]'
                         }`}
                       >
                         {interested ? (
@@ -142,7 +142,7 @@ export function CongressTable({
                         )}
                         <span>{interested ? 'Marcado' : 'Marcar'}</span>
                         {groupCount > 0 && (
-                          <span className="ml-0.5 rounded-full bg-white/80 px-1.5 text-[10px] tabular-nums text-[#211F1C]">
+                          <span className="ml-0.5 rounded-full bg-white/80 px-1.5 text-[10px] tabular-nums text-[#18181B]">
                             {groupCount}
                           </span>
                         )}
@@ -162,19 +162,19 @@ export function CongressTable({
                     </div>
                   </div>
 
-                  <h3 className="mt-3 font-display text-[15px] font-bold leading-snug text-[#211F1C] group-hover:underline">
+                  <h3 className="mt-3 font-display text-[15px] font-bold leading-snug text-[#18181B] group-hover:underline">
                     {c.nome}
                   </h3>
                 </div>
 
-                <div className="mt-4 space-y-1.5 border-t border-[#EFE8DA] pt-3 text-xs text-[#5C554C]">
-                  <div className="flex items-center gap-2 font-medium text-[#211F1C]">
-                    <Calendar className="h-3.5 w-3.5 shrink-0 text-[#859D20]" />
+                <div className="mt-4 space-y-1.5 border-t border-[#E4E4E7] pt-3 text-xs text-[#52525B]">
+                  <div className="flex items-center gap-2 font-medium text-[#18181B]">
+                    <Calendar className="h-3.5 w-3.5 shrink-0 text-[#4E6115]" />
                     <span className="tabular-nums">{formatDateRange(c)}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-2 truncate">
-                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#D49A4A]" />
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#71717A]" />
                       <span className="truncate">{c.local_formatado}</span>
                     </span>
                     <a
@@ -182,7 +182,7 @@ export function CongressTable({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={(e) => e.stopPropagation()}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-semibold text-[#5C554C] hover:bg-[#FDF4E3] hover:text-[#211F1C]"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-semibold text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#18181B]"
                     >
                       <span>Google</span>
                       <ExternalLink className="h-3 w-3" />
@@ -198,11 +198,11 @@ export function CongressTable({
   }
 
   return (
-    <div className="overflow-hidden rounded-3xl border-2 border-[#211F1C] bg-white shadow-[5px_5px_0px_#211F1C]">
+    <div className="overflow-hidden rounded-3xl border border-[#E4E4E7] bg-white shadow-xs">
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b-2 border-[#211F1C] bg-[#FDF6E9] text-[11px] font-bold uppercase tracking-wider text-[#5C554C]">
+            <tr className="border-b border-[#E4E4E7] bg-[#FAFAFA] text-[11px] font-bold uppercase tracking-wider text-[#52525B]">
               <th className="w-11 px-4 py-3.5">
                 <button
                   type="button"
@@ -244,7 +244,7 @@ export function CongressTable({
               <th className="w-44 px-4 py-3.5 text-right">Ações</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#EFE8DA]">
+          <tbody className="divide-y divide-[#E4E4E7]">
             {items.map((c, idx) => {
               const checked = selectedSlugs.has(c.slug);
               const interested = myInterestSlugs.has(c.slug);
@@ -258,7 +258,7 @@ export function CongressTable({
                   transition={{ duration: 0.16, delay: Math.min(idx * 0.008, 0.16) }}
                   onClick={() => onOpenDetail(c)}
                   className={`group cursor-pointer transition-colors ${
-                    checked ? 'bg-[#FDF4E3]/80' : 'hover:bg-[#FAF7F1]'
+                    checked ? 'bg-[#F4F8E4]/75' : 'hover:bg-[#FAFAFA]'
                   }`}
                 >
                   <td
@@ -272,19 +272,19 @@ export function CongressTable({
                   </td>
 
                   <td className="px-4 py-3.5 align-top">
-                    <div className="text-xs sm:text-[13px] font-semibold text-[#211F1C] tabular-nums">
+                    <div className="text-xs sm:text-[13px] font-semibold text-[#18181B] tabular-nums">
                       {formatDateRange(c)}
                     </div>
                     {c.data_observacao && (
-                      <div className="mt-0.5 text-[11px] text-[#8E6528]">{c.data_observacao}</div>
+                      <div className="mt-0.5 text-[11px] text-[#B45309]">{c.data_observacao}</div>
                     )}
                   </td>
 
                   <td className="px-4 py-3.5 align-top">
-                    <div className="font-display text-[13px] sm:text-sm font-bold leading-snug text-[#211F1C] group-hover:underline">
+                    <div className="font-display text-[13px] sm:text-sm font-bold leading-snug text-[#18181B] group-hover:underline">
                       {c.nome}
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#8E8679]">
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#71717A]">
                       <span>{MODALIDADE_LABEL[c.modalidade]}</span>
                       <span>·</span>
                       <span>
@@ -293,7 +293,7 @@ export function CongressTable({
                       {groupCount > 0 && (
                         <>
                           <span>·</span>
-                          <span className="inline-flex items-center gap-1 font-semibold text-[#5A6D1F]">
+                          <span className="inline-flex items-center gap-1 font-semibold text-[#3F520F]">
                             <Users className="h-3 w-3" />
                             {groupCount} no grupo
                           </span>
@@ -302,16 +302,16 @@ export function CongressTable({
                     </div>
                   </td>
 
-                  <td className="px-4 py-3.5 align-top text-xs sm:text-[13px] text-[#3F3B35]">
+                  <td className="px-4 py-3.5 align-top text-xs sm:text-[13px] text-[#3F3F46]">
                     {c.local_formatado}
                   </td>
 
                   <td className="px-4 py-3.5 align-top">
-                    <span className="inline-block rounded-full border border-[#211F1C] bg-[#F2F6DF] px-2.5 py-0.5 text-[11px] font-bold text-[#211F1C]">
+                    <span className="inline-block rounded-full border border-[#D9E79E] bg-[#F4F8E4] px-2.5 py-0.5 text-[11px] font-bold text-[#3F520F]">
                       {c.tema_principal}
                     </span>
                     {c.temas.length > 1 && (
-                      <div className="mt-1 line-clamp-1 text-[11px] text-[#6B655B]">
+                      <div className="mt-1 line-clamp-1 text-[11px] text-[#71717A]">
                         +{c.temas.slice(1).join(', ')}
                       </div>
                     )}
@@ -334,8 +334,8 @@ export function CongressTable({
                         }
                         className={`inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-bold transition-colors whitespace-nowrap ${
                           interested
-                            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
-                            : 'border-[#DCD3C4] bg-white text-[#3F3B35] hover:border-[#211F1C] hover:bg-[#FDF6E9]'
+                            ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B] shadow-[2px_2px_0px_#18181B]'
+                            : 'border-[#D4D4D8] bg-white text-[#3F3F46] hover:border-[#18181B] hover:bg-[#F4F4F5]'
                         }`}
                       >
                         {interested ? (
@@ -352,7 +352,7 @@ export function CongressTable({
                         target="_blank"
                         rel="noopener noreferrer"
                         title="Pesquisar informações no Google"
-                        className="inline-flex h-9 items-center gap-1 rounded-xl border-2 border-[#DCD3C4] bg-white px-3 text-xs font-bold text-[#5C554C] transition-colors hover:border-[#211F1C] hover:bg-[#FDF4E3] hover:text-[#211F1C] whitespace-nowrap"
+                        className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#D4D4D8] bg-white px-3 text-xs font-bold text-[#52525B] transition-colors hover:border-[#18181B] hover:bg-[#F4F4F5] hover:text-[#18181B] whitespace-nowrap"
                       >
                         <span>Google</span>
                         <ExternalLink className="h-3.5 w-3.5" />
@@ -387,14 +387,14 @@ function SortableTh({
       <button
         type="button"
         onClick={onClick}
-        className="inline-flex items-center gap-1.5 text-left font-bold uppercase tracking-wider text-[#5C554C] hover:text-[#211F1C]"
+        className="inline-flex items-center gap-1.5 text-left font-bold uppercase tracking-wider text-[#52525B] hover:text-[#18181B]"
       >
         <span>{label}</span>
         {active ? (
           dir === 'asc' ? (
-            <ArrowUp className="h-3.5 w-3.5 text-[#211F1C]" />
+            <ArrowUp className="h-3.5 w-3.5 text-[#18181B]" />
           ) : (
-            <ArrowDown className="h-3.5 w-3.5 text-[#211F1C]" />
+            <ArrowDown className="h-3.5 w-3.5 text-[#18181B]" />
           )
         ) : (
           <ArrowUpDown className="h-3.5 w-3.5 opacity-45" />
@@ -417,8 +417,8 @@ function CheckboxBox({
       transition={{ duration: 0.18 }}
       className={`inline-flex h-5 w-5 items-center justify-center rounded-md border-2 transition-colors ${
         checked || indeterminate
-          ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[1.5px_1.5px_0px_#211F1C]'
-          : 'border-[#BDB4A4] bg-white hover:border-[#211F1C]'
+          ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B] shadow-[1.5px_1.5px_0px_#18181B]'
+          : 'border-[#D4D4D8] bg-white hover:border-[#18181B]'
       }`}
     >
       {checked && <Check className="h-3.5 w-3.5 stroke-[3]" />}

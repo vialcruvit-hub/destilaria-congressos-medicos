@@ -1,8 +1,11 @@
-import { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
+  ArrowUpRight,
+  BookOpen,
+  Calendar,
   Check,
-  ChevronDown,
+  Clock,
   Copy,
   Download,
   ExternalLink,
@@ -11,6 +14,8 @@ import {
   Pencil,
   ThumbsDown,
   ThumbsUp,
+  UserCheck,
+  X,
 } from 'lucide-react';
 import type {
   Congresso,
@@ -23,7 +28,11 @@ import {
   computeProfileProgress,
   normalizeQuestionnaireData,
 } from '../data/questionnaireOptions';
-import { buildGoogleSearchUrl, formatDateRange } from '../lib/formatters';
+import {
+  INTEREST_LEVEL_LABEL,
+  buildGoogleSearchUrl,
+  formatDateRange,
+} from '../lib/formatters';
 
 interface GroupResponsesViewProps {
   profiles: MemberProfile[];
@@ -41,7 +50,7 @@ export function GroupResponsesView({
   onEditMine,
 }: GroupResponsesViewProps) {
   const [selectedAreaFilter, setSelectedAreaFilter] = useState<string | null>(null);
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+  const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const profileMap = useMemo(() => {
@@ -49,6 +58,17 @@ export function GroupResponsesView({
     for (const p of profiles) m.set(p.user_id, p);
     return m;
   }, [profiles]);
+
+  const selectedProfile = selectedProfileId ? (profileMap.get(selectedProfileId) ?? null) : null;
+
+  useEffect(() => {
+    if (!selectedProfileId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedProfileId(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedProfileId]);
 
   const congressMap = useMemo(() => {
     const m = new Map<string, Congresso>();
@@ -139,15 +159,6 @@ export function GroupResponsesView({
     );
   }, [profiles, currentUserId, selectedAreaFilter]);
 
-  const toggleExpand = (uid: string) => {
-    setExpandedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(uid)) next.delete(uid);
-      else next.add(uid);
-      return next;
-    });
-  };
-
   const copyWithFeedback = async (key: string, text: string) => {
     await navigator.clipboard.writeText(text);
     setCopiedKey(key);
@@ -227,15 +238,25 @@ export function GroupResponsesView({
     URL.revokeObjectURL(url);
   };
 
+  const selectedProfileCongresses = useMemo(() => {
+    if (!selectedProfile) return [];
+    return interests
+      .filter((it) => it.user_id === selectedProfile.user_id)
+      .map((it) => ({ interest: it, congresso: congressMap.get(it.congress_slug) }))
+      .filter((x): x is { interest: MemberCongressInterest; congresso: Congresso } =>
+        Boolean(x.congresso)
+      );
+  }, [selectedProfile, interests, congressMap]);
+
   return (
     <div className="space-y-8">
       {/* Cabeçalho direto + ações padronizadas */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#18181B]">
             Respostas do Grupo
           </h1>
-          <p className="mt-1 text-sm text-[#5C554C]">
+          <p className="mt-1 text-sm text-[#52525B]">
             {completedCount} de {profiles.length}{' '}
             {profiles.length === 1 ? 'pesquisador concluiu' : 'pesquisadores concluíram'} o
             mapeamento.
@@ -246,7 +267,7 @@ export function GroupResponsesView({
           <button
             type="button"
             onClick={onEditMine}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#211F1C] shadow-[2px_2px_0px_#211F1C] hover:bg-[#A8BE38]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#18181B] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#18181B] shadow-[2px_2px_0px_#18181B] hover:bg-[#A5BC35]"
           >
             <Pencil className="h-3.5 w-3.5" />
             <span>Editar formulário</span>
@@ -255,7 +276,7 @@ export function GroupResponsesView({
           <button
             type="button"
             onClick={handleDownloadCsv}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#D6CCBC] bg-white px-4 text-xs font-bold text-[#211F1C] hover:border-[#211F1C] hover:bg-[#FDF6E9]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#D4D4D8] bg-white px-4 text-xs font-bold text-[#18181B] hover:border-[#18181B] hover:bg-[#F5F2EB]"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />
             <span>CSV</span>
@@ -264,7 +285,7 @@ export function GroupResponsesView({
           <button
             type="button"
             onClick={handleDownloadJson}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#D6CCBC] bg-white px-4 text-xs font-bold text-[#211F1C] hover:border-[#211F1C] hover:bg-[#FDF6E9]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#D4D4D8] bg-white px-4 text-xs font-bold text-[#18181B] hover:border-[#18181B] hover:bg-[#F5F2EB]"
           >
             <Download className="h-3.5 w-3.5" />
             <span>JSON</span>
@@ -275,14 +296,14 @@ export function GroupResponsesView({
       {/* 1. Tópicos e Áreas de Interesse */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#5C554C]">
+          <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#52525B]">
             Tópicos e áreas de interesse
           </h2>
           {selectedAreaFilter && (
             <button
               type="button"
               onClick={() => setSelectedAreaFilter(null)}
-              className="text-xs font-bold text-[#7D3B23] underline"
+              className="text-xs font-bold text-[#9E3F31] underline underline-offset-4"
             >
               Limpar filtro ({selectedAreaFilter})
             </button>
@@ -290,7 +311,7 @@ export function GroupResponsesView({
         </div>
 
         {areaStats.length === 0 ? (
-          <div className="rounded-2xl border border-[#DDD4C4] bg-white px-5 py-6 text-xs text-[#6B655B]">
+          <div className="rounded-2xl border border-[#E6E0D5] bg-white px-5 py-6 text-xs text-[#71717A]">
             Nenhuma área marcada ainda. Preencha seu formulário para iniciar o levantamento
             coletivo.
           </div>
@@ -305,14 +326,14 @@ export function GroupResponsesView({
                   onClick={() => setSelectedAreaFilter(active ? null : a.name)}
                   className={`inline-flex h-9 items-center gap-2 rounded-xl border-2 px-3 text-xs font-bold transition-all ${
                     active
-                      ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
-                      : 'border-[#DDD4C4] bg-white text-[#211F1C] hover:border-[#211F1C]'
+                      ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B] shadow-[2px_2px_0px_#18181B]'
+                      : 'border-[#E6E0D5] bg-white text-[#18181B] hover:border-[#18181B]'
                   }`}
                 >
                   <span>{a.name}</span>
                   {a.likedBy.length > 0 && (
                     <span
-                      className="inline-flex items-center gap-0.5 rounded-full bg-[#B7CC49] px-1.5 py-0.5 text-[10px] font-extrabold text-[#211F1C] tabular-nums"
+                      className="inline-flex items-center gap-0.5 rounded-full border border-[#CFE08E] bg-[#F4F8E4] px-1.5 py-0.5 text-[10px] font-extrabold text-[#3F520F] tabular-nums"
                       title={`Interesse: ${a.likedBy.join(', ')}`}
                     >
                       <ThumbsUp className="h-2.5 w-2.5" />
@@ -321,7 +342,7 @@ export function GroupResponsesView({
                   )}
                   {a.dislikedBy.length > 0 && (
                     <span
-                      className="inline-flex items-center gap-0.5 rounded-full bg-[#F6DFD5] px-1.5 py-0.5 text-[10px] font-extrabold text-[#7D3B23] tabular-nums"
+                      className="inline-flex items-center gap-0.5 rounded-full border border-[#E2B5AC] bg-[#FBF0EE] px-1.5 py-0.5 text-[10px] font-extrabold text-[#9E3F31] tabular-nums"
                       title={`Evitam: ${a.dislikedBy.join(', ')}`}
                     >
                       <ThumbsDown className="h-2.5 w-2.5" />
@@ -338,25 +359,25 @@ export function GroupResponsesView({
       {/* 2 & 3: Capacidades & Congressos sinalizados */}
       <div className="grid gap-5 lg:grid-cols-2">
         {/* Capacidades: Já faz × Quer aprender */}
-        <section className="rounded-3xl border-2 border-[#211F1C] bg-white p-5 shadow-[4px_4px_0px_#211F1C]">
-          <h2 className="font-display text-sm font-extrabold text-[#211F1C]">
+        <section className="rounded-3xl border border-[#E6E0D5] bg-white p-5 sm:p-6 shadow-xs">
+          <h2 className="font-display text-sm font-extrabold text-[#18181B]">
             Capacidades (Já faz × Quer aprender)
           </h2>
           {skillStats.length === 0 ? (
-            <p className="mt-3 text-xs text-[#6B655B]">
+            <p className="mt-3 text-xs text-[#71717A]">
               Nenhuma capacidade registrada nos formulários até o momento.
             </p>
           ) : (
-            <div className="mt-3 divide-y divide-[#EFE8DA]">
+            <div className="mt-3 divide-y divide-[#E6E0D5]">
               {skillStats.map((row) => (
-                <div key={row.skill} className="space-y-1 py-2.5 text-xs">
-                  <div className="font-bold text-[#211F1C]">{row.skill}</div>
+                <div key={row.skill} className="space-y-1.5 py-3 text-xs">
+                  <div className="font-bold text-[#18181B]">{row.skill}</div>
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
-                    <span className="text-[#4E6115]">
+                    <span className="text-[#3F520F]">
                       <strong>Já faz ({row.have.length}):</strong>{' '}
                       {row.have.length > 0 ? row.have.join(', ') : '—'}
                     </span>
-                    <span className="text-[#8A5B14]">
+                    <span className="rounded-md bg-[#EFF5D4] px-1.5 py-0.5 text-[#4E6115]">
                       <strong>Quer aprender ({row.want.length}):</strong>{' '}
                       {row.want.length > 0 ? row.want.join(', ') : '—'}
                     </span>
@@ -368,41 +389,41 @@ export function GroupResponsesView({
         </section>
 
         {/* Congressos de interesse */}
-        <section className="rounded-3xl border-2 border-[#211F1C] bg-white p-5 shadow-[4px_4px_0px_#211F1C]">
-          <h2 className="font-display text-sm font-extrabold text-[#211F1C]">
+        <section className="rounded-3xl border border-[#E6E0D5] bg-white p-5 sm:p-6 shadow-xs">
+          <h2 className="font-display text-sm font-extrabold text-[#18181B]">
             Congressos de interesse ({markedCongresses.length})
           </h2>
           {markedCongresses.length === 0 ? (
-            <p className="mt-3 text-xs text-[#6B655B]">
+            <p className="mt-3 text-xs text-[#71717A]">
               Nenhum congresso marcado pelos pesquisadores ainda. Utilize a aba Congressos para
               sinalizar eventos de interesse.
             </p>
           ) : (
-            <div className="mt-3 divide-y divide-[#EFE8DA]">
+            <div className="mt-3 divide-y divide-[#E6E0D5]">
               {markedCongresses.map(({ congresso, list }) => (
-                <div key={congresso.slug} className="space-y-1.5 py-2.5 text-xs">
+                <div key={congresso.slug} className="space-y-1.5 py-3 text-xs">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="font-bold text-[#211F1C]">{congresso.nome}</div>
+                    <div className="font-bold text-[#18181B]">{congresso.nome}</div>
                     <a
                       href={buildGoogleSearchUrl(congresso)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-[#5C554C] hover:text-[#211F1C]"
+                      className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-[#52525B] hover:text-[#18181B]"
                     >
                       <span>Google</span>
                       <ExternalLink className="h-3 w-3" />
                     </a>
                   </div>
-                  <div className="text-[11px] text-[#6B655B]">
+                  <div className="text-[11px] text-[#71717A]">
                     {formatDateRange(congresso)} · {congresso.local_formatado}
                   </div>
-                  <div className="flex flex-wrap gap-1">
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
                     {list.map((it) => {
                       const p = profileMap.get(it.user_id);
                       return (
                         <span
                           key={it.user_id}
-                          className="rounded-lg bg-[#F2F6DF] px-2 py-0.5 text-[11px] font-bold text-[#211F1C]"
+                          className="rounded-lg border border-[#CFE08E] bg-[#F4F8E4] px-2 py-0.5 text-[11px] font-bold text-[#18181B]"
                         >
                           {p?.full_name || 'Pesquisador(a)'}
                           {it.proposed_topic ? ` — ${it.proposed_topic}` : ''}
@@ -420,22 +441,16 @@ export function GroupResponsesView({
       {/* 4. Perfis Individuais */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#5C554C]">
+          <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#52525B]">
             Perfis registrados ({visibleProfiles.length})
           </h2>
-          {visibleProfiles.length > 0 && (
+          {selectedAreaFilter && (
             <button
               type="button"
-              onClick={() =>
-                setExpandedIds(
-                  expandedIds.size === visibleProfiles.length
-                    ? new Set()
-                    : new Set(visibleProfiles.map((p) => p.user_id))
-                )
-              }
-              className="text-xs font-bold text-[#5C554C] underline hover:text-[#211F1C]"
+              onClick={() => setSelectedAreaFilter(null)}
+              className="text-xs font-bold text-[#4E6115] underline underline-offset-4 hover:text-[#18181B]"
             >
-              {expandedIds.size === visibleProfiles.length ? 'Recolher tudo' : 'Expandir tudo'}
+              Mostrar todos os perfis
             </button>
           )}
         </div>
@@ -444,194 +459,561 @@ export function GroupResponsesView({
           {visibleProfiles.map((p) => {
             const q = normalizeQuestionnaireData(p.questionnaire_data);
             const prog = computeProfileProgress(p);
-            const isOpen = expandedIds.has(p.user_id);
             const pubEmail = p.publication_email || p.email;
-            const travelLabel = TRAVEL_OPTIONS.find((t) => t.id === q.travel_disposition)?.label;
+            const visibleLikes = p.areas_of_interest.slice(0, 4);
+            const extraLikes = Math.max(0, p.areas_of_interest.length - visibleLikes.length);
 
             return (
               <motion.article
                 key={p.user_id}
                 layout
-                className="rounded-3xl border-2 border-[#211F1C] bg-white p-5 shadow-[4px_4px_0px_#211F1C]"
+                className="flex flex-col justify-between rounded-3xl border border-[#E6E0D5] bg-white p-5 shadow-xs transition-all hover:border-[#CFC7B8] hover:shadow-md"
               >
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-display text-base font-extrabold text-[#211F1C]">
-                    {p.full_name}
-                  </h3>
-                  {p.user_id === currentUserId && (
-                    <span className="rounded-full border border-[#211F1C] bg-[#F3D2A2] px-2 py-0.5 text-[10px] font-extrabold text-[#211F1C]">
-                      Você
-                    </span>
-                  )}
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
-                      p.onboarding_completed
-                        ? 'bg-[#F2F6DF] text-[#4E6115]'
-                        : 'bg-[#FAF7F1] text-[#6B655B]'
-                    }`}
-                  >
-                    {p.onboarding_completed ? 'Completo' : `${prog.percent}%`}
-                  </span>
-                </div>
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-display text-base font-extrabold text-[#18181B]">
+                          {p.full_name}
+                        </h3>
+                        {p.user_id === currentUserId && (
+                          <span className="rounded-full border border-[#CFE08E] bg-[#F4F8E4] px-2 py-0.5 text-[10px] font-extrabold text-[#3F520F]">
+                            Você
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-0.5 text-xs text-[#52525B]">
+                        {[p.institution, p.academic_stage, q.weekly_hours]
+                          .filter(Boolean)
+                          .join(' · ') || 'Perfil em preenchimento'}
+                      </div>
+                    </div>
 
-                <div className="mt-0.5 text-xs text-[#6B655B]">
-                  {[p.institution, p.academic_stage, q.weekly_hours].filter(Boolean).join(' · ') ||
-                    'Perfil em preenchimento'}
-                </div>
-
-                <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-[#FAF7F1] px-3 py-2 text-xs ring-1 ring-[#E4DDD0]">
-                  <Mail className="h-3.5 w-3.5 shrink-0 text-[#5A6D1F]" />
-                  <span className="font-mono text-[11px] font-bold text-[#211F1C]">
-                    {pubEmail || 'E-mail de publicações pendente'}
-                  </span>
-                  {pubEmail && (
-                    <button
-                      type="button"
-                      onClick={() => copyWithFeedback(`mail-${p.user_id}`, pubEmail)}
-                      className="ml-auto inline-flex h-7 items-center gap-1 rounded-lg border border-[#DCD3C4] bg-white px-2 text-[10px] font-bold text-[#211F1C] hover:border-[#211F1C]"
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                        p.onboarding_completed
+                          ? 'border border-[#CFE08E] bg-[#F4F8E4] text-[#3F520F]'
+                          : 'bg-[#F5F2EB] text-[#52525B]'
+                      }`}
                     >
-                      {copiedKey === `mail-${p.user_id}` ? (
-                        <Check className="h-3 w-3 text-[#4E6115]" />
-                      ) : (
-                        <Copy className="h-3 w-3" />
-                      )}
-                      <span>{copiedKey === `mail-${p.user_id}` ? 'Copiado' : 'Copiar'}</span>
-                    </button>
-                  )}
-                  {q.orcid && (
-                    <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[10px] text-[#5C554C]">
-                      ORCID {q.orcid}
+                      {p.onboarding_completed ? 'Completo' : `${prog.percent}%`}
                     </span>
-                  )}
-                </div>
+                  </div>
 
-                <div className="mt-3 space-y-1.5">
-                  {p.areas_of_interest.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1">
-                      <span className="mr-1 text-[10px] font-extrabold uppercase text-[#4E6115]">
-                        Interesse:
-                      </span>
-                      {p.areas_of_interest.map((a) => (
-                        <span
-                          key={a}
-                          className="rounded-full bg-[#F2F6DF] px-2 py-0.5 text-[11px] font-bold text-[#211F1C]"
-                        >
-                          {a}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  {p.disliked_areas.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1">
-                      <span className="mr-1 text-[10px] font-extrabold uppercase text-[#7D3B23]">
-                        Evita:
-                      </span>
-                      {p.disliked_areas.map((a) => (
-                        <span
-                          key={a}
-                          className="rounded-full bg-[#F6DFD5] px-2 py-0.5 text-[11px] font-bold text-[#7D3B23]"
-                        >
-                          {a}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {q.dream_topics.trim() && (
-                  <p className="mt-3 rounded-xl bg-[#FDF6E9] px-3 py-2 text-xs leading-relaxed text-[#211F1C]">
-                    <span className="font-extrabold">Temas propostos: </span>
-                    {q.dream_topics}
-                  </p>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => toggleExpand(p.user_id)}
-                  className="mt-3 inline-flex items-center gap-1 text-xs font-extrabold text-[#5C554C] hover:text-[#211F1C]"
-                >
-                  <span>{isOpen ? 'Recolher detalhes' : 'Ver detalhes completos'}</span>
-                  <ChevronDown
-                    className={`h-3.5 w-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`}
-                  />
-                </button>
-
-                {isOpen && (
-                  <div className="mt-3 space-y-2 border-t border-[#EFE8DA] pt-3 text-xs text-[#211F1C]">
-                    {q.intentions.length > 0 && (
-                      <div>
-                        <span className="font-bold text-[#6B655B]">Objetivos: </span>
-                        {q.intentions.join(' · ')}
-                      </div>
-                    )}
-                    {q.experience_level && (
-                      <div>
-                        <span className="font-bold text-[#6B655B]">Experiência: </span>
-                        {q.experience_level}
-                        {q.past_experience_note ? ` — "${q.past_experience_note}"` : ''}
-                      </div>
-                    )}
-                    {q.study_types_liked.length > 0 && (
-                      <div>
-                        <span className="font-bold text-[#4E6115]">Estudos que curte: </span>
-                        {q.study_types_liked.join(', ')}
-                      </div>
-                    )}
-                    {q.study_types_disliked.length > 0 && (
-                      <div>
-                        <span className="font-bold text-[#7D3B23]">Estudos que evita: </span>
-                        {q.study_types_disliked.join(', ')}
-                      </div>
-                    )}
-                    {q.skills_have.length > 0 && (
-                      <div>
-                        <span className="font-bold text-[#4E6115]">Já faz: </span>
-                        {q.skills_have.join('; ')}
-                      </div>
-                    )}
-                    {q.skills_want_to_learn.length > 0 && (
-                      <div>
-                        <span className="font-bold text-[#8A5B14]">Quer aprender: </span>
-                        {q.skills_want_to_learn.join('; ')}
-                      </div>
-                    )}
-                    {q.preferred_roles.length > 0 && (
-                      <div>
-                        <span className="font-bold text-[#6B655B]">Papéis: </span>
-                        {q.preferred_roles.join(' · ')}
-                      </div>
-                    )}
-                    {(q.available_resources.length > 0 || q.resources_note) && (
-                      <div>
-                        <span className="font-bold text-[#6B655B]">Recursos: </span>
-                        {[...q.available_resources, q.resources_note].filter(Boolean).join(' · ')}
-                      </div>
-                    )}
-                    {travelLabel && (
-                      <div>
-                        <span className="font-bold text-[#6B655B]">Congressos: </span>
-                        {travelLabel}
-                      </div>
-                    )}
-                    {q.radar_projects && (
-                      <div>
-                        <span className="font-bold text-[#6B655B]">Em andamento: </span>
-                        {q.radar_projects}
-                      </div>
-                    )}
-                    {q.ideal_group_vision && (
-                      <div>
-                        <span className="font-bold text-[#6B655B]">Observações: </span>
-                        {q.ideal_group_vision}
-                      </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-[#E6E0D5] bg-[#FAF7F1] px-3 py-2 text-xs">
+                    <Mail className="h-3.5 w-3.5 shrink-0 text-[#4E6115]" />
+                    <span className="truncate font-mono text-[11px] font-semibold text-[#18181B]">
+                      {pubEmail || 'E-mail de publicações pendente'}
+                    </span>
+                    {pubEmail && (
+                      <button
+                        type="button"
+                        onClick={() => copyWithFeedback(`mail-${p.user_id}`, pubEmail)}
+                        className="ml-auto inline-flex h-7 items-center gap-1 rounded-lg border border-[#D4D4D8] bg-white px-2 text-[10px] font-bold text-[#18181B] hover:border-[#18181B]"
+                      >
+                        {copiedKey === `mail-${p.user_id}` ? (
+                          <Check className="h-3 w-3 text-[#3F520F]" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                        <span>{copiedKey === `mail-${p.user_id}` ? 'Copiado' : 'Copiar'}</span>
+                      </button>
                     )}
                   </div>
-                )}
+
+                  {(p.areas_of_interest.length > 0 || p.disliked_areas.length > 0) && (
+                    <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
+                      {visibleLikes.map((a) => (
+                        <span
+                          key={a}
+                          className="rounded-full border border-[#CFE08E] bg-[#F4F8E4] px-2.5 py-0.5 text-[11px] font-bold text-[#18181B]"
+                        >
+                          {a}
+                        </span>
+                      ))}
+                      {extraLikes > 0 && (
+                        <span className="rounded-full bg-[#F5F2EB] px-2 py-0.5 text-[10px] font-bold text-[#52525B]">
+                          +{extraLikes} áreas
+                        </span>
+                      )}
+                      {p.disliked_areas.length > 0 && (
+                        <span className="rounded-full border border-[#E2B5AC] bg-[#FBF0EE] px-2 py-0.5 text-[10px] font-bold text-[#9E3F31]">
+                          {p.disliked_areas.length}{' '}
+                          {p.disliked_areas.length === 1 ? 'exclusão' : 'exclusões'}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {q.dream_topics.trim() && (
+                    <p className="mt-3 line-clamp-2 rounded-xl border border-[#E6E0D5] bg-[#FAF7F1] px-3 py-2 text-xs leading-relaxed text-[#52525B]">
+                      <span className="font-bold text-[#18181B]">Temas: </span>
+                      {q.dream_topics}
+                    </p>
+                  )}
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-t border-[#E6E0D5] pt-3">
+                  <div className="text-[11px] font-medium text-[#71717A] tabular-nums">
+                    {q.skills_have.length} domínios · {q.skills_want_to_learn.length} a aprender
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProfileId(p.user_id)}
+                    className="inline-flex h-8 items-center gap-1 rounded-xl border border-[#D4D4D8] bg-white px-3 text-xs font-bold text-[#18181B] transition-colors hover:border-[#18181B] hover:bg-[#F4F8E4]"
+                  >
+                    <span>Abrir perfil</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </motion.article>
             );
           })}
         </div>
       </section>
+
+      {/* Drawer espaçoso de detalhes completos do perfil */}
+      <AnimatePresence>
+        {selectedProfile && (
+          <div className="fixed inset-0 z-50 flex justify-end">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSelectedProfileId(null)}
+              className="absolute inset-0 bg-[#18181B]/35 backdrop-blur-xs"
+            />
+
+            <motion.aside
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+              className="relative z-10 flex h-full w-full max-w-2xl flex-col border-l border-[#E6E0D5] bg-white shadow-2xl"
+            >
+              {(() => {
+                const q = normalizeQuestionnaireData(selectedProfile.questionnaire_data);
+                const prog = computeProfileProgress(selectedProfile);
+                const pubEmail = selectedProfile.publication_email || selectedProfile.email;
+                const travelLabel = TRAVEL_OPTIONS.find(
+                  (t) => t.id === q.travel_disposition
+                )?.label;
+                const isMine = selectedProfile.user_id === currentUserId;
+
+                return (
+                  <>
+                    <div className="flex items-start justify-between gap-4 border-b border-[#E6E0D5] bg-[#FAF7F1] px-6 py-5 sm:px-8">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#18181B]">
+                            {selectedProfile.full_name}
+                          </h2>
+                          {isMine && (
+                            <span className="rounded-full border border-[#CFE08E] bg-[#F4F8E4] px-2.5 py-0.5 text-[11px] font-extrabold text-[#3F520F]">
+                              Você
+                            </span>
+                          )}
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${
+                              selectedProfile.onboarding_completed
+                                ? 'border border-[#CFE08E] bg-[#F4F8E4] text-[#3F520F]'
+                                : 'bg-[#EFECE4] text-[#52525B]'
+                            }`}
+                          >
+                            {selectedProfile.onboarding_completed
+                              ? 'Perfil completo'
+                              : `${prog.percent}% preenchido`}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs sm:text-sm text-[#52525B]">
+                          {[
+                            selectedProfile.institution,
+                            selectedProfile.academic_stage,
+                            q.weekly_hours,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ') || 'Dados básicos em preenchimento'}
+                        </p>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2">
+                        {isMine && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedProfileId(null);
+                              onEditMine();
+                            }}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-xl border-2 border-[#18181B] bg-[#B7CC49] px-3 text-xs font-extrabold text-[#18181B] hover:bg-[#A5BC35]"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            <span className="hidden sm:inline">Editar</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedProfileId(null)}
+                          className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#D4D4D8] bg-white text-[#18181B] hover:border-[#18181B] hover:bg-[#F5F2EB]"
+                          aria-label="Fechar perfil"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6 sm:px-8">
+                      <div className="grid gap-4 rounded-2xl border border-[#E6E0D5] bg-[#FAF7F1] p-4 sm:grid-cols-2">
+                        <div>
+                          <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#71717A]">
+                            E-mail oficial de publicações
+                          </div>
+                          <div className="mt-1.5 flex items-center gap-2">
+                            <span className="truncate font-mono text-xs font-bold text-[#18181B]">
+                              {pubEmail || 'Não informado'}
+                            </span>
+                            {pubEmail && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  copyWithFeedback(`drawer-mail-${selectedProfile.user_id}`, pubEmail)
+                                }
+                                className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-[#D4D4D8] bg-white px-2 text-[10px] font-bold text-[#18181B] hover:border-[#18181B]"
+                              >
+                                {copiedKey === `drawer-mail-${selectedProfile.user_id}` ? (
+                                  <Check className="h-3 w-3 text-[#3F520F]" />
+                                ) : (
+                                  <Copy className="h-3 w-3" />
+                                )}
+                                <span>
+                                  {copiedKey === `drawer-mail-${selectedProfile.user_id}`
+                                    ? 'Copiado'
+                                    : 'Copiar'}
+                                </span>
+                              </button>
+                            )}
+                          </div>
+                          {q.orcid && (
+                            <div className="mt-1.5 font-mono text-[11px] text-[#52525B]">
+                              ORCID: {q.orcid}
+                            </div>
+                          )}
+                        </div>
+
+                        <div>
+                          <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#71717A]">
+                            Experiência prévia
+                          </div>
+                          <div className="mt-1.5 text-xs font-bold text-[#18181B]">
+                            {q.experience_level || 'Não informado'}
+                          </div>
+                          {q.past_experience_note && (
+                            <p className="mt-1 text-xs leading-relaxed text-[#52525B]">
+                              “{q.past_experience_note}”
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="rounded-2xl border border-[#E6E0D5] p-4">
+                          <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#3F520F]">
+                            Áreas de interesse ({selectedProfile.areas_of_interest.length})
+                          </div>
+                          <div className="mt-2.5 flex flex-wrap gap-1.5">
+                            {selectedProfile.areas_of_interest.length > 0 ? (
+                              selectedProfile.areas_of_interest.map((a) => (
+                                <span
+                                  key={a}
+                                  className="rounded-full border border-[#CFE08E] bg-[#F4F8E4] px-2.5 py-0.5 text-xs font-bold text-[#18181B]"
+                                >
+                                  {a}
+                                </span>
+                              ))
+                            ) : (
+                              <span className="text-xs text-[#71717A]">Nenhuma área informada</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="rounded-2xl border border-[#E6E0D5] p-4">
+                          <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#9E3F31]">
+                            Áreas a evitar ({selectedProfile.disliked_areas.length})
+                          </div>
+                          <div className="mt-2.5 flex flex-wrap gap-1.5">
+                            {selectedProfile.disliked_areas.length > 0 ? (
+                              selectedProfile.disliked_areas.map((a) => (
+                                <span
+                                  key={a}
+                                  className="rounded-full border border-[#E2B5AC] bg-[#FBF0EE] px-2.5 py-0.5 text-xs font-bold text-[#9E3F31]"
+                                >
+                                  {a}
+                                </span>
+                              ))
+                            ) : (
+                              <span className="text-xs text-[#71717A]">Nenhuma restrição</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {(q.intentions.length > 0 || q.preferred_roles.length > 0) && (
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <div className="rounded-2xl border border-[#E6E0D5] p-4">
+                            <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#52525B]">
+                              <UserCheck className="h-3.5 w-3.5 text-[#4E6115]" />
+                              <span>Objetivos no grupo</span>
+                            </div>
+                            <ul className="mt-2.5 space-y-1.5 text-xs font-medium text-[#18181B]">
+                              {q.intentions.length > 0 ? (
+                                q.intentions.map((it) => (
+                                  <li key={it} className="flex items-start gap-2">
+                                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#9AB32A]" />
+                                    <span>{it}</span>
+                                  </li>
+                                ))
+                              ) : (
+                                <li className="text-[#71717A]">Não informado</li>
+                              )}
+                            </ul>
+                          </div>
+
+                          <div className="rounded-2xl border border-[#E6E0D5] p-4">
+                            <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#52525B]">
+                              <BookOpen className="h-3.5 w-3.5 text-[#4E6115]" />
+                              <span>Funções preferidas</span>
+                            </div>
+                            <ul className="mt-2.5 space-y-1.5 text-xs font-medium text-[#18181B]">
+                              {q.preferred_roles.length > 0 ? (
+                                q.preferred_roles.map((r) => (
+                                  <li key={r} className="flex items-start gap-2">
+                                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#9AB32A]" />
+                                    <span>{r}</span>
+                                  </li>
+                                ))
+                              ) : (
+                                <li className="text-[#71717A]">Não informado</li>
+                              )}
+                            </ul>
+                          </div>
+                        </div>
+                      )}
+
+                      {(q.study_types_liked.length > 0 || q.study_types_disliked.length > 0) && (
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <div className="rounded-2xl border border-[#E6E0D5] p-4">
+                            <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#3F520F]">
+                              Estudos que curte
+                            </div>
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              {q.study_types_liked.length > 0 ? (
+                                q.study_types_liked.map((s) => (
+                                  <span
+                                    key={s}
+                                    className="rounded-lg bg-[#F4F8E4] px-2.5 py-1 text-xs font-semibold text-[#18181B]"
+                                  >
+                                    {s}
+                                  </span>
+                                ))
+                              ) : (
+                                <span className="text-xs text-[#71717A]">—</span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="rounded-2xl border border-[#E6E0D5] p-4">
+                            <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#9E3F31]">
+                              Estudos que evita
+                            </div>
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              {q.study_types_disliked.length > 0 ? (
+                                q.study_types_disliked.map((s) => (
+                                  <span
+                                    key={s}
+                                    className="rounded-lg bg-[#FBF0EE] px-2.5 py-1 text-xs font-semibold text-[#9E3F31]"
+                                  >
+                                    {s}
+                                  </span>
+                                ))
+                              ) : (
+                                <span className="text-xs text-[#71717A]">—</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {(q.skills_have.length > 0 || q.skills_want_to_learn.length > 0) && (
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <div className="rounded-2xl border border-[#E6E0D5] p-4">
+                            <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#3F520F]">
+                              Já domina ({q.skills_have.length})
+                            </div>
+                            <ul className="mt-2 space-y-1 text-xs text-[#18181B]">
+                              {q.skills_have.length > 0 ? (
+                                q.skills_have.map((s) => (
+                                  <li key={s} className="flex items-start gap-1.5">
+                                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#4E6115]" />
+                                    <span>{s}</span>
+                                  </li>
+                                ))
+                              ) : (
+                                <li className="text-[#71717A]">Nenhuma marcada</li>
+                              )}
+                            </ul>
+                          </div>
+
+                          <div className="rounded-2xl border border-[#CFE08E] bg-[#EFF5D4]/60 p-4">
+                            <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#4E6115]">
+                              Quer aprender ({q.skills_want_to_learn.length})
+                            </div>
+                            <ul className="mt-2 space-y-1 text-xs text-[#18181B]">
+                              {q.skills_want_to_learn.length > 0 ? (
+                                q.skills_want_to_learn.map((s) => (
+                                  <li key={s} className="flex items-start gap-1.5">
+                                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#8EA82B]" />
+                                    <span>{s}</span>
+                                  </li>
+                                ))
+                              ) : (
+                                <li className="text-[#71717A]">Nenhuma marcada</li>
+                              )}
+                            </ul>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="space-y-3 rounded-2xl border border-[#E6E0D5] p-4 text-xs">
+                        <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#52525B]">
+                          <Clock className="h-3.5 w-3.5 text-[#4E6115]" />
+                          <span>Disponibilidade, ritmo e recursos</span>
+                        </div>
+
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <div>
+                            <div className="font-bold text-[#71717A]">Carga semanal</div>
+                            <div className="mt-0.5 font-semibold text-[#18181B]">
+                              {q.weekly_hours || 'Não informada'}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="font-bold text-[#71717A]">Presença em congressos</div>
+                            <div className="mt-0.5 font-semibold text-[#18181B]">
+                              {travelLabel || 'Não informada'}
+                            </div>
+                          </div>
+                        </div>
+
+                        {q.pace_preferences.length > 0 && (
+                          <div className="border-t border-[#E6E0D5] pt-2.5">
+                            <div className="font-bold text-[#71717A]">Dinâmica preferida</div>
+                            <div className="mt-1 text-[#18181B]">
+                              {q.pace_preferences.join(' · ')}
+                            </div>
+                          </div>
+                        )}
+
+                        {(q.available_resources.length > 0 || q.resources_note) && (
+                          <div className="border-t border-[#E6E0D5] pt-2.5">
+                            <div className="font-bold text-[#71717A]">Recursos e acessos</div>
+                            <div className="mt-1 text-[#18181B]">
+                              {[...q.available_resources, q.resources_note]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {selectedProfileCongresses.length > 0 && (
+                        <div className="space-y-2.5 rounded-2xl border border-[#E6E0D5] p-4">
+                          <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#52525B]">
+                            <Calendar className="h-3.5 w-3.5 text-[#4E6115]" />
+                            <span>
+                              Congressos sinalizados ({selectedProfileCongresses.length})
+                            </span>
+                          </div>
+                          <div className="divide-y divide-[#E6E0D5]">
+                            {selectedProfileCongresses.map(({ interest, congresso }) => (
+                              <div
+                                key={congresso.slug}
+                                className="flex items-start justify-between gap-3 py-2 text-xs"
+                              >
+                                <div>
+                                  <div className="font-bold text-[#18181B]">{congresso.nome}</div>
+                                  <div className="text-[11px] text-[#71717A]">
+                                    {formatDateRange(congresso)} · {congresso.local_formatado} ·{' '}
+                                    <span className="font-semibold text-[#3F520F]">
+                                      {INTEREST_LEVEL_LABEL[interest.interest_level]}
+                                    </span>
+                                  </div>
+                                  {interest.proposed_topic && (
+                                    <div className="mt-0.5 text-[11px] text-[#52525B]">
+                                      Tema: {interest.proposed_topic}
+                                    </div>
+                                  )}
+                                </div>
+                                <a
+                                  href={buildGoogleSearchUrl(congresso)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E6E0D5] px-2 py-1 text-[11px] font-bold text-[#52525B] hover:border-[#18181B] hover:text-[#18181B]"
+                                >
+                                  <span>Google</span>
+                                  <ExternalLink className="h-3 w-3" />
+                                </a>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {(q.dream_topics.trim() ||
+                        q.radar_projects.trim() ||
+                        q.ideal_group_vision.trim()) && (
+                        <div className="space-y-3 rounded-2xl border border-[#E6E0D5] bg-[#FAF7F1] p-4 text-xs">
+                          <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#52525B]">
+                            Propostas abertas &amp; observações
+                          </div>
+                          {q.dream_topics.trim() && (
+                            <div>
+                              <div className="font-bold text-[#18181B]">
+                                Temas ou perguntas clínicas propostas
+                              </div>
+                              <p className="mt-0.5 leading-relaxed text-[#52525B]">
+                                {q.dream_topics}
+                              </p>
+                            </div>
+                          )}
+                          {q.radar_projects.trim() && (
+                            <div className="border-t border-[#E6E0D5] pt-2.5">
+                              <div className="font-bold text-[#18181B]">
+                                Projetos ou casos em andamento
+                              </div>
+                              <p className="mt-0.5 leading-relaxed text-[#52525B]">
+                                {q.radar_projects}
+                              </p>
+                            </div>
+                          )}
+                          {q.ideal_group_vision.trim() && (
+                            <div className="border-t border-[#E6E0D5] pt-2.5">
+                              <div className="font-bold text-[#18181B]">
+                                Restrições de calendário e observações
+                              </div>
+                              <p className="mt-0.5 leading-relaxed text-[#52525B]">
+                                {q.ideal_group_vision}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                );
+              })()}
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

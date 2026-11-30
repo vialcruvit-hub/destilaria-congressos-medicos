@@ -112,12 +112,12 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
 
   const getStatus = (inv: InviteToken): { label: string; style: string } => {
     if (inv.used_at) {
-      return { label: 'Utilizado', style: 'bg-[#F2ECE1] text-[#6B655B] border-[#DCD3C4]' };
+      return { label: 'Utilizado', style: 'bg-[#EFECE4] text-[#52525B] border-[#D6D0C4]' };
     }
     if (inv.expires_at && new Date(inv.expires_at).getTime() <= Date.now()) {
-      return { label: 'Expirado', style: 'bg-[#FAF0EA] text-[#7D3B23] border-[#D8B4A0]' };
+      return { label: 'Expirado', style: 'bg-[#FBF0EE] text-[#9E3F31] border-[#E2B5AC]' };
     }
-    return { label: 'Disponível', style: 'bg-[#F2F6DF] text-[#211F1C] border-[#211F1C]' };
+    return { label: 'Disponível', style: 'bg-[#F4F8E4] text-[#3F520F] border-[#CFE08E]' };
   };
 
   return (
@@ -129,7 +129,7 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-[#211F1C]/45 backdrop-blur-xs"
+            className="absolute inset-0 bg-[#18181B]/35 backdrop-blur-xs"
           />
 
           <motion.div
@@ -137,22 +137,22 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-            className="relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border-2 border-[#211F1C] bg-[#FAF7F1] shadow-[8px_8px_0px_#211F1C]"
+            className="relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[#E4E4E7] bg-white shadow-2xl"
           >
-            <div className="flex items-start justify-between border-b-2 border-[#211F1C] bg-[#FDF6E9] px-6 py-4">
+            <div className="flex items-start justify-between border-b border-[#E4E4E7] bg-[#FAFAFA] px-6 py-4">
               <div>
-                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#5A6D1F]">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#3F520F]">
                   <KeyRound className="h-3.5 w-3.5" />
                   <span>Governança de Admissão</span>
                 </div>
-                <h2 className="mt-1 font-display text-xl font-extrabold text-[#211F1C]">
+                <h2 className="mt-1 font-display text-xl font-extrabold text-[#18181B]">
                   Gerar tokens nominais de convite
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border-2 border-[#211F1C] bg-white p-1.5 text-[#211F1C] hover:bg-[#F3D2A2]"
+                className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#D4D4D8] bg-white text-[#18181B] hover:border-[#18181B] hover:bg-[#F4F4F5]"
                 aria-label="Fechar gerenciador de convites"
               >
                 <X className="h-4 w-4" />
@@ -161,10 +161,10 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
 
             <form
               onSubmit={handleGenerate}
-              className="grid gap-3 border-b border-[#E4DDD0] bg-white px-6 py-4 sm:grid-cols-12 sm:items-end"
+              className="grid gap-3 border-b border-[#E4E4E7] bg-white px-6 py-4 sm:grid-cols-12 sm:items-end"
             >
               <div className="sm:col-span-5">
-                <label className="mb-1 block text-xs font-bold text-[#211F1C]">
+                <label className="mb-1 block text-xs font-bold text-[#18181B]">
                   Nome completo *
                 </label>
                 <input
@@ -173,12 +173,12 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
                   value={invitedName}
                   onChange={(e) => setInvitedName(e.target.value)}
                   placeholder="Ex.: Dra. Mariana Silva"
-                  className="w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 py-2 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-[#D4D4D8] bg-[#FAFAFA] px-3 text-sm text-[#18181B] placeholder:text-[#A1A1AA] focus:border-[#18181B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B7CC49]/35"
                 />
               </div>
 
               <div className="sm:col-span-4">
-                <label className="mb-1 block text-xs font-bold text-[#211F1C]">
+                <label className="mb-1 block text-xs font-bold text-[#18181B]">
                   Instituição de vínculo *
                 </label>
                 <input
@@ -187,17 +187,17 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
                   value={invitedInstitution}
                   onChange={(e) => setInvitedInstitution(e.target.value)}
                   placeholder="Ex.: FMUSP / UNIFESP"
-                  className="w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 py-2 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-[#D4D4D8] bg-[#FAFAFA] px-3 text-sm text-[#18181B] placeholder:text-[#A1A1AA] focus:border-[#18181B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B7CC49]/35"
                 />
               </div>
 
               <div className="sm:col-span-3 flex items-end gap-2">
                 <div className="flex-1">
-                  <label className="mb-1 block text-xs font-bold text-[#211F1C]">Perfil</label>
+                  <label className="mb-1 block text-xs font-bold text-[#18181B]">Perfil</label>
                   <select
                     value={role}
                     onChange={(e) => setRole(e.target.value as MemberRole)}
-                    className="w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-2.5 py-2 text-xs font-bold text-[#211F1C] focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-[#D4D4D8] bg-[#FAFAFA] px-2.5 text-xs font-bold text-[#18181B] focus:border-[#18181B] focus:bg-white focus:outline-none"
                   >
                     <option value="member">Membro</option>
                     <option value="admin">Admin</option>
@@ -210,7 +210,7 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
                   whileTap={{ scale: 0.96 }}
                   type="submit"
                   disabled={creating}
-                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#211F1C] shadow-[2px_2px_0px_#211F1C] hover:bg-[#A6BD36] disabled:opacity-60"
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border-2 border-[#18181B] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#18181B] shadow-[2px_2px_0px_#18181B] hover:bg-[#A5BC35] disabled:opacity-60"
                 >
                   <Plus className="h-4 w-4" />
                   <span>{creating ? 'Gerando...' : 'Gerar token nominal'}</span>
@@ -219,22 +219,22 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
             </form>
 
             {error && (
-              <div className="mx-6 mt-4 rounded-xl border border-[#D8B4A0] bg-[#FAF0EA] px-3.5 py-2.5 text-xs font-medium text-[#7D3B23]">
+              <div className="mx-6 mt-4 rounded-xl border border-[#E2B5AC] bg-[#FBF0EE] px-3.5 py-2.5 text-xs font-medium text-[#9E3F31]">
                 {error}
               </div>
             )}
 
-            <div className="flex-1 overflow-y-auto px-6 py-4">
+            <div className="flex-1 overflow-y-auto bg-[#FAFAFA] px-6 py-4">
               {loading ? (
-                <div className="py-10 text-center text-sm text-[#6B655B]">
+                <div className="py-10 text-center text-sm text-[#71717A]">
                   Carregando convites...
                 </div>
               ) : invites.length === 0 ? (
-                <div className="py-10 text-center text-sm text-[#6B655B]">
+                <div className="py-10 text-center text-sm text-[#71717A]">
                   Nenhum token emitido ainda.
                 </div>
               ) : (
-                <div className="divide-y divide-[#E4DDD0] rounded-2xl border border-[#DDD4C4] bg-white">
+                <div className="divide-y divide-[#E4E4E7] rounded-2xl border border-[#E4E4E7] bg-white">
                   {invites.map((inv) => {
                     const st = getStatus(inv);
                     const canUse = !inv.used_at;
@@ -246,7 +246,7 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
                       >
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-display text-sm font-extrabold text-[#211F1C]">
+                            <span className="font-display text-sm font-extrabold text-[#18181B]">
                               {displayName}
                             </span>
                             <span
@@ -255,15 +255,15 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
                               {st.label}
                             </span>
                             {inv.role === 'admin' && (
-                              <span className="rounded-full border border-[#211F1C] bg-[#F3D2A2] px-2 py-0.5 text-[10px] font-bold text-[#211F1C]">
+                              <span className="rounded-full border border-[#D4D4D8] bg-[#F4F4F5] px-2 py-0.5 text-[10px] font-bold text-[#18181B]">
                                 Admin
                               </span>
                             )}
                           </div>
-                          <div className="mt-0.5 text-xs text-[#6B655B]">
+                          <div className="mt-0.5 text-xs text-[#52525B]">
                             {inv.invited_institution || 'Instituição não informada'}
                           </div>
-                          <code className="mt-1 inline-block font-mono text-[11px] font-bold text-[#5A6D1F]">
+                          <code className="mt-1 inline-block font-mono text-[11px] font-bold text-[#3F520F]">
                             {inv.token}
                           </code>
                         </div>
@@ -275,11 +275,11 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
                               onClick={() =>
                                 copyText(`link-${inv.id}`, buildDirectInviteLink(inv.token))
                               }
-                              className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#DCD3C4] bg-white px-3 text-xs font-semibold text-[#211F1C] hover:border-[#211F1C]"
+                              className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#D4D4D8] bg-white px-3 text-xs font-semibold text-[#18181B] hover:border-[#18181B]"
                               title="Copiar link direto com ?token="
                             >
                               {copiedKey === `link-${inv.id}` ? (
-                                <Check className="h-3.5 w-3.5 text-[#5A6D1F]" />
+                                <Check className="h-3.5 w-3.5 text-[#3F520F]" />
                               ) : (
                                 <Link2 className="h-3.5 w-3.5" />
                               )}
@@ -291,11 +291,11 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
                               onClick={() =>
                                 copyText(`invite-${inv.id}`, buildFormalInviteText(inv))
                               }
-                              className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#211F1C] bg-[#F2F6DF] px-3 text-xs font-bold text-[#211F1C] hover:bg-[#E4EEB8]"
+                              className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#D9E79E] bg-[#F4F8E4] px-3 text-xs font-bold text-[#3F520F] hover:bg-[#E9F2C6]"
                               title="Copiar mensagem formal de convite"
                             >
                               {copiedKey === `invite-${inv.id}` ? (
-                                <Check className="h-3.5 w-3.5 text-[#5A6D1F]" />
+                                <Check className="h-3.5 w-3.5 text-[#3F520F]" />
                               ) : (
                                 <Mail className="h-3.5 w-3.5" />
                               )}
@@ -307,10 +307,10 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
                             <button
                               type="button"
                               onClick={() => copyText(`code-${inv.id}`, inv.token)}
-                              className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#DCD3C4] bg-white px-3 text-xs font-semibold text-[#211F1C] hover:border-[#211F1C]"
+                              className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#D4D4D8] bg-white px-3 text-xs font-semibold text-[#18181B] hover:border-[#18181B]"
                             >
                               {copiedKey === `code-${inv.id}` ? (
-                                <Check className="h-3.5 w-3.5 text-[#5A6D1F]" />
+                                <Check className="h-3.5 w-3.5 text-[#3F520F]" />
                               ) : (
                                 <Copy className="h-3.5 w-3.5" />
                               )}
@@ -320,7 +320,7 @@ export function InviteManagerModal({ open, accessToken, onClose }: InviteManager
                             <button
                               type="button"
                               onClick={() => handleRevoke(inv.id)}
-                              className="rounded-xl p-1.5 text-[#8E8679] hover:bg-[#FAF0EA] hover:text-[#7D3B23]"
+                              className="rounded-xl p-1.5 text-[#A1A1AA] hover:bg-[#FBF0EE] hover:text-[#9E3F31]"
                               title="Revogar token"
                               aria-label="Revogar token"
                             >

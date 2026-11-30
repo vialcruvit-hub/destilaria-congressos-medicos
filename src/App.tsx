@@ -75,7 +75,7 @@ export function App() {
   const [allProfiles, setAllProfiles] = useState<MemberProfile[]>([]);
   const [groupInterests, setGroupInterests] = useState<MemberCongressInterest[]>([]);
 
-  const [activeView, setActiveView] = useState<ActiveView>('formulario');
+  const [activeView, setActiveView] = useState<ActiveView>('respostas');
   const [formSaveStatus, setFormSaveStatus] = useState<AutosaveStatus>('idle');
   const [invitesOpen, setInvitesOpen] = useState(false);
 
@@ -399,14 +399,14 @@ export function App() {
     if (devSess) {
       setSession(devSess);
       await loadGroupState(devSess.user.id);
-      setActiveView('formulario');
+      setActiveView('respostas');
       return;
     }
     const { data } = await supabase.auth.getSession();
     if (data.session?.user) {
       setSession(data.session);
       await loadGroupState(data.session.user.id);
-      setActiveView('formulario');
+      setActiveView('respostas');
     }
   };
 
@@ -417,113 +417,140 @@ export function App() {
     setProfile(null);
     setAllProfiles([]);
     setGroupInterests([]);
-    setActiveView('formulario');
+    setActiveView('respostas');
   };
 
   const navItems: { id: ActiveView; label: string; icon: typeof ClipboardList }[] = [
-    { id: 'formulario', label: 'Formulário', icon: ClipboardList },
     { id: 'respostas', label: 'Respostas', icon: Users },
+    { id: 'formulario', label: 'Formulário', icon: ClipboardList },
     { id: 'congressos', label: 'Congressos', icon: Calendar },
   ];
+
+  const researcherDisplayName = (profile?.full_name || session?.user?.email || '').trim();
+  const researcherFirstName = researcherDisplayName ? researcherDisplayName.split(/\s+/)[0] : '';
+  const researcherInitial = researcherFirstName ? researcherFirstName.charAt(0).toUpperCase() : 'P';
 
   return (
     <MotionConfig reducedMotion="user">
       {authChecking ? (
         <div className="flex min-h-screen items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-3 border-[#E4DDD0] border-t-[#211F1C]" />
+          <div className="h-8 w-8 animate-spin rounded-full border-3 border-[#E4E4E7] border-t-[#18181B]" />
         </div>
       ) : !session ? (
         <EntryAuthView initialToken={initialInviteToken} onAuthenticated={handleAuthenticated} />
       ) : (
         <div className="min-h-screen">
-          {/* Header constante em todas as abas pós-autenticação */}
-          <header className="sticky top-0 z-30 border-b border-[#E7DFD2] bg-[#FAF7F1]/92 backdrop-blur-md">
-            <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-              <div className="flex items-center gap-7">
+          {/* Header constante em todas as abas pós-autenticação (grid 3 colunas sem layout shift) */}
+          <header className="sticky top-0 z-30 border-b border-[#E6E0D5] bg-[#FAF7F1]/92 backdrop-blur-md">
+            <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center">
+              {/* Esquerda: Marca */}
+              <div className="flex shrink-0 items-center md:justify-self-start">
                 <div className="sm:hidden">
                   <BrandLogo compact />
                 </div>
-                <div className="hidden sm:block shrink-0">
+                <div className="hidden sm:block">
                   <BrandLogo />
                 </div>
-
-                <nav className="hidden items-center gap-5 md:flex text-sm font-bold">
-                  {navItems.map((item) => {
-                    const Icon = item.icon;
-                    const active = activeView === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setActiveView(item.id)}
-                        className={`relative inline-flex items-center gap-1.5 py-1 whitespace-nowrap transition-colors ${
-                          active ? 'text-[#211F1C]' : 'text-[#6B655B] hover:text-[#211F1C]'
-                        }`}
-                      >
-                        <Icon className="h-4 w-4 shrink-0" />
-                        <span>{item.label}</span>
-                        {active && (
-                          <span className="absolute inset-x-0 -bottom-0.5 h-[3px] rounded-full bg-[#B7CC49] ring-1 ring-[#211F1C]" />
-                        )}
-                      </button>
-                    );
-                  })}
-                </nav>
               </div>
 
-              <div className="flex items-center gap-2.5">
-                {activeView === 'formulario' && formSaveStatus !== 'idle' && (
-                  <span
-                    className={`hidden sm:inline-flex items-center gap-1 text-[11px] font-bold whitespace-nowrap ${
-                      formSaveStatus === 'error'
-                        ? 'text-[#7D3B23]'
-                        : formSaveStatus === 'saved'
-                          ? 'text-[#4E6115]'
-                          : 'text-[#6B655B]'
-                    }`}
-                  >
-                    {formSaveStatus === 'saving' && 'Salvando...'}
-                    {formSaveStatus === 'saved' && (
-                      <>
-                        <Check className="h-3.5 w-3.5 stroke-[3]" />
-                        <span>Salvo</span>
-                      </>
-                    )}
-                    {formSaveStatus === 'error' && 'Erro ao salvar'}
-                  </span>
-                )}
+              {/* Centro: Navegação segmentada fixa no centro (desktop) */}
+              <nav
+                aria-label="Navegação principal"
+                className="hidden items-center gap-1 rounded-2xl border border-[#E6E0D5] bg-[#EFECE4] p-1 md:inline-flex md:justify-self-center"
+              >
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeView === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveView(item.id)}
+                      className={`relative inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold whitespace-nowrap transition-colors ${
+                        active ? 'text-[#18181B]' : 'text-[#52525B] hover:text-[#18181B]'
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="header-active-tab"
+                          transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                          className="absolute inset-0 rounded-xl bg-white shadow-xs ring-1 ring-[#18181B]/8"
+                        />
+                      )}
+                      <Icon
+                        className={`relative z-10 h-3.5 w-3.5 shrink-0 ${
+                          active ? 'text-[#4E6115]' : ''
+                        }`}
+                      />
+                      <span className="relative z-10">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
 
-                {activeView === 'congressos' && (
-                  <motion.button
-                    whileTap={{ scale: 0.96 }}
-                    type="button"
-                    onClick={() => setExportOpen(true)}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] px-3.5 text-xs font-extrabold text-[#211F1C] shadow-[2px_2px_0px_#211F1C] hover:bg-[#A8BE38] whitespace-nowrap"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    <span>
-                      {selectedItems.length > 0
-                        ? `Exportar (${selectedItems.length})`
-                        : 'Exportar'}
-                    </span>
-                  </motion.button>
+              {/* Direita: Status discreto de salvamento e utilitários globais da conta (sem botões por aba) */}
+              <div className="flex shrink-0 items-center gap-2 md:justify-self-end">
+                {activeView === 'formulario' && (
+                  <div className="flex min-w-[82px] sm:min-w-[92px] justify-end">
+                    <AnimatePresence mode="wait" initial={false}>
+                      {formSaveStatus !== 'idle' && (
+                        <motion.span
+                          key={formSaveStatus}
+                          initial={{ opacity: 0, y: 2 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -2 }}
+                          transition={{ duration: 0.22, ease: 'easeOut' }}
+                          className={`inline-flex h-8 min-w-[84px] items-center justify-center gap-1.5 rounded-full border px-2.5 text-[11px] font-semibold whitespace-nowrap ${
+                            formSaveStatus === 'error'
+                              ? 'border-[#E2B5AC] bg-[#FBF0EE] text-[#9E3F31]'
+                              : formSaveStatus === 'saved'
+                                ? 'border-[#CFE08E] bg-[#F4F8E4] text-[#3F520F]'
+                                : 'border-[#E6E0D5] bg-white text-[#52525B]'
+                          }`}
+                        >
+                          {formSaveStatus === 'saving' && (
+                            <>
+                              <span className="h-2 w-2 animate-pulse rounded-full bg-[#9AB32A]" />
+                              <span>Salvando</span>
+                            </>
+                          )}
+                          {formSaveStatus === 'saved' && (
+                            <>
+                              <Check className="h-3.5 w-3.5 stroke-[2.8]" />
+                              <span>Salvo</span>
+                            </>
+                          )}
+                          {formSaveStatus === 'error' && <span>Erro ao salvar</span>}
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                  </div>
                 )}
 
                 {profile?.role === 'admin' && (
                   <button
                     type="button"
                     onClick={() => setInvitesOpen(true)}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border-2 border-[#D6CCBC] bg-white px-3.5 text-xs font-bold text-[#211F1C] hover:border-[#211F1C] hover:bg-[#FDF6E9] whitespace-nowrap"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#D4D4D8] bg-white px-3 text-xs font-bold text-[#18181B] transition-colors hover:border-[#18181B] hover:bg-[#F5F2EB] whitespace-nowrap"
                   >
-                    <KeyRound className="h-3.5 w-3.5 text-[#D49A4A]" />
+                    <KeyRound className="h-3.5 w-3.5 text-[#4E6115]" />
                     <span className="hidden sm:inline">Convites</span>
                   </button>
+                )}
+
+                {researcherFirstName && (
+                  <div className="hidden lg:inline-flex h-9 items-center gap-2 rounded-xl border border-[#E6E0D5] bg-white pl-1.5 pr-3 text-xs font-semibold text-[#18181B]">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#EFF5D4] text-[11px] font-extrabold text-[#3F520F]">
+                      {researcherInitial}
+                    </span>
+                    <span className="max-w-[100px] truncate">{researcherFirstName}</span>
+                  </div>
                 )}
 
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex h-9 items-center gap-1 rounded-xl border border-transparent px-2.5 text-xs font-bold text-[#7D3B23] hover:bg-[#FAF0EA]"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#E6E0D5] bg-white text-[#52525B] transition-colors hover:border-[#E2B5AC] hover:bg-[#FBF0EE] hover:text-[#9E3F31]"
                   title="Sair"
                   aria-label="Sair"
                 >
@@ -532,25 +559,29 @@ export function App() {
               </div>
             </div>
 
-            {/* Abas mobile */}
-            <div className="flex gap-5 border-t border-[#E7DFD2] px-4 py-2 md:hidden text-xs font-bold">
-              {navItems.map((item) => {
-                const active = activeView === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveView(item.id)}
-                    className={`whitespace-nowrap ${
-                      active
-                        ? 'text-[#211F1C] underline decoration-[#B7CC49] decoration-2 underline-offset-4'
-                        : 'text-[#6B655B]'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
+            {/* Navegação segmentada mobile */}
+            <div className="border-t border-[#E6E0D5] bg-[#FAF7F1] px-4 py-2 md:hidden">
+              <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#E6E0D5] bg-[#EFECE4] p-1">
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeView === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveView(item.id)}
+                      className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition-colors ${
+                        active
+                          ? 'bg-white text-[#18181B] shadow-xs ring-1 ring-[#18181B]/8'
+                          : 'text-[#52525B]'
+                      }`}
+                    >
+                      <Icon className={`h-3.5 w-3.5 ${active ? 'text-[#4E6115]' : ''}`} />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </header>
 
@@ -583,22 +614,36 @@ export function App() {
 
                 {activeView === 'congressos' && (
                   <>
-                    <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                       <div>
-                        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
+                        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#18181B]">
                           Congressos Médicos
                         </h1>
-                        <p className="mt-1 text-sm text-[#5C554C]">
+                        <p className="mt-1 text-sm text-[#52525B]">
                           Marque eventos de interesse para o grupo ou selecione linhas para exportar.{' '}
                           <button
                             type="button"
                             onClick={() => setMethodologyOpen(true)}
-                            className="font-bold text-[#211F1C] underline decoration-[#B7CC49] decoration-2 underline-offset-4"
+                            className="font-bold text-[#18181B] underline decoration-[#B7CC49] decoration-2 underline-offset-4"
                           >
                             Metodologia →
                           </button>
                         </p>
                       </div>
+
+                      <motion.button
+                        whileTap={{ scale: 0.96 }}
+                        type="button"
+                        onClick={() => setExportOpen(true)}
+                        className="inline-flex h-10 shrink-0 items-center gap-1.5 self-start rounded-xl border-2 border-[#18181B] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#18181B] shadow-[2px_2px_0px_#18181B] hover:bg-[#A5BC35] whitespace-nowrap sm:self-auto"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>
+                          {selectedItems.length > 0
+                            ? `Exportar (${selectedItems.length})`
+                            : 'Exportar lista'}
+                        </span>
+                      </motion.button>
                     </div>
 
                     <FilterBar
@@ -616,9 +661,9 @@ export function App() {
                     />
 
                     {loadingCongresses ? (
-                      <div className="rounded-3xl border-2 border-[#211F1C] bg-white p-12 text-center shadow-[4px_4px_0px_#211F1C]">
-                        <div className="mx-auto h-8 w-8 animate-spin rounded-full border-3 border-[#E4DDD0] border-t-[#211F1C]" />
-                        <p className="mt-3 text-sm font-medium text-[#5C554C]">
+                      <div className="rounded-3xl border border-[#E4E4E7] bg-white p-12 text-center shadow-xs">
+                        <div className="mx-auto h-8 w-8 animate-spin rounded-full border-3 border-[#E4E4E7] border-t-[#18181B]" />
+                        <p className="mt-3 text-sm font-medium text-[#52525B]">
                           Carregando congressos...
                         </p>
                       </div>
@@ -646,7 +691,7 @@ export function App() {
                 )}
               </main>
 
-              {/* Barra flutuante de seleção em tom quente (sem fundo preto bruto) */}
+              {/* Barra flutuante de seleção limpa (sem fundo preto bruto) */}
               <AnimatePresence>
                 {activeView === 'congressos' && selectedItems.length > 0 && (
                   <motion.div
@@ -654,7 +699,7 @@ export function App() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 40, scale: 0.95 }}
                     transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-                    className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-2xl border-2 border-[#211F1C] bg-[#FDF6E9] px-4 py-2.5 text-[#211F1C] shadow-[4px_4px_0px_#211F1C]"
+                    className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-2xl border-2 border-[#18181B] bg-white px-4 py-2.5 text-[#18181B] shadow-[4px_4px_0px_#18181B]"
                   >
                     <div className="flex items-center gap-2 text-xs sm:text-sm font-bold whitespace-nowrap">
                       <CheckCircle2 className="h-4 w-4 text-[#4E6115]" />
@@ -664,13 +709,13 @@ export function App() {
                       </span>
                     </div>
 
-                    <div className="h-4 w-px bg-[#D6CCBC]" />
+                    <div className="h-4 w-px bg-[#E4E4E7]" />
 
                     <motion.button
                       whileTap={{ scale: 0.96 }}
                       type="button"
                       onClick={() => setExportOpen(true)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] px-3.5 text-xs font-extrabold text-[#211F1C] hover:bg-[#A8BE38] whitespace-nowrap"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border-2 border-[#18181B] bg-[#B7CC49] px-3.5 text-xs font-extrabold text-[#18181B] hover:bg-[#A5BC35] whitespace-nowrap"
                     >
                       <FileText className="h-3.5 w-3.5" />
                       <span>Exportar seleção</span>
@@ -679,7 +724,7 @@ export function App() {
                     <button
                       type="button"
                       onClick={() => setSelectedSlugs(new Set())}
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#D8B4A0] bg-white text-[#7D3B23] hover:bg-[#FAF0EA]"
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#E2B5AC] bg-[#FBF0EE] text-[#9E3F31] hover:bg-[#F6E1DD]"
                       title="Limpar seleção"
                       aria-label="Limpar seleção"
                     >
@@ -742,7 +787,7 @@ export function App() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 16, scale: 0.95 }}
                 transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-                className="fixed bottom-20 right-5 z-50 rounded-2xl border-2 border-[#211F1C] bg-[#B7CC49] px-4 py-2 text-xs font-bold text-[#211F1C] shadow-[4px_4px_0px_#211F1C]"
+                className="fixed bottom-20 right-5 z-50 rounded-2xl border-2 border-[#18181B] bg-[#B7CC49] px-4 py-2 text-xs font-bold text-[#18181B] shadow-[4px_4px_0px_#18181B]"
               >
                 {toast}
               </motion.div>

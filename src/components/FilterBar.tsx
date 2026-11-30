@@ -93,19 +93,19 @@ export function FilterBar({
       {/* Busca + Contagem */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B655B]" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" />
           <input
             type="text"
             value={filters.busca}
             onChange={(e) => onChange({ ...filters, busca: e.target.value })}
             placeholder="Buscar congresso, sigla, cidade ou especialidade..."
-            className="h-11 w-full rounded-xl border-2 border-[#211F1C] bg-white pl-10 pr-10 text-sm text-[#211F1C] shadow-[3px_3px_0px_#211F1C] placeholder:text-[#8E8679] focus:outline-none"
+            className="h-11 w-full rounded-xl border border-[#D4D4D8] bg-white pl-10 pr-10 text-sm text-[#18181B] shadow-xs placeholder:text-[#A1A1AA] transition-colors focus:border-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#B7CC49]/35"
           />
           {filters.busca && (
             <button
               type="button"
               onClick={() => onChange({ ...filters, busca: '' })}
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#6B655B] hover:bg-[#EFE8DA] hover:text-[#211F1C]"
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#18181B]"
               aria-label="Limpar busca"
             >
               <X className="h-3.5 w-3.5" />
@@ -113,8 +113,8 @@ export function FilterBar({
           )}
         </div>
 
-        <div className="shrink-0 text-xs font-semibold text-[#5C554C] tabular-nums">
-          Exibindo <strong className="font-extrabold text-[#211F1C]">{totalFiltered}</strong> de{' '}
+        <div className="shrink-0 text-xs font-semibold text-[#52525B] tabular-nums">
+          Exibindo <strong className="font-extrabold text-[#18181B]">{totalFiltered}</strong> de{' '}
           {totalAll}
         </div>
       </div>
@@ -132,8 +132,8 @@ export function FilterBar({
                 onClick={() => onQuickLensChange(active && l.id !== 'all' ? 'all' : l.id)}
                 className={`h-9 rounded-xl border-2 px-3.5 text-xs font-bold transition-all whitespace-nowrap ${
                   active
-                    ? 'border-[#211F1C] bg-[#F3D2A2] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
-                    : 'border-[#DDD4C4] bg-white text-[#5C554C] hover:border-[#211F1C] hover:text-[#211F1C]'
+                    ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B] shadow-[2px_2px_0px_#18181B]'
+                    : 'border-[#E4E4E7] bg-white text-[#52525B] hover:border-[#18181B] hover:text-[#18181B]'
                 }`}
               >
                 {l.label}
@@ -141,7 +141,7 @@ export function FilterBar({
             );
           })}
 
-        <span className="hidden h-4 w-px bg-[#DCD3C4] sm:inline-block" />
+        <span className="hidden h-4 w-px bg-[#E4E4E7] sm:inline-block" />
 
         <FilterTriggerButton
           active={openPanel === 'temas'}
@@ -175,7 +175,7 @@ export function FilterBar({
           <button
             type="button"
             onClick={clearAll}
-            className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#D8B4A0] bg-[#FAF0EA] px-3 text-xs font-bold text-[#7D3B23] hover:bg-[#F4DFD3]"
+            className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#E2B5AC] bg-[#FBF0EE] px-3 text-xs font-bold text-[#9E3F31] hover:bg-[#F6E1DD]"
           >
             <X className="h-3.5 w-3.5" />
             <span>Limpar ({activeCount})</span>
@@ -194,11 +194,11 @@ export function FilterBar({
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="rounded-2xl border-2 border-[#211F1C] bg-white p-4 shadow-[4px_4px_0px_#211F1C]">
+            <div className="rounded-2xl border border-[#E4E4E7] bg-white p-4 shadow-md">
               {openPanel === 'temas' && (
                 <div>
                   <div className="mb-2.5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#6B655B]">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#71717A]">
                       Especialidades
                     </span>
                     <input
@@ -206,7 +206,7 @@ export function FilterBar({
                       value={themeQuery}
                       onChange={(e) => setThemeQuery(e.target.value)}
                       placeholder="Filtrar..."
-                      className="h-9 rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 text-xs focus:border-[#211F1C] focus:bg-white focus:outline-none sm:w-52"
+                      className="h-9 rounded-xl border border-[#D4D4D8] bg-[#FAFAFA] px-3 text-xs text-[#18181B] focus:border-[#18181B] focus:bg-white focus:outline-none sm:w-52"
                     />
                   </div>
                   <div className="flex max-h-48 flex-wrap gap-1.5 overflow-y-auto pr-1">
@@ -219,8 +219,8 @@ export function FilterBar({
                           onClick={() => toggleTheme(t.name)}
                           className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-all ${
                             selected
-                              ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C]'
-                              : 'border-[#DDD4C4] bg-[#FAF7F1] text-[#413D37] hover:border-[#211F1C] hover:bg-white'
+                              ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B]'
+                              : 'border-[#E4E4E7] bg-[#FAFAFA] text-[#3F3F46] hover:border-[#18181B] hover:bg-white'
                           }`}
                         >
                           <span>{t.name}</span>
@@ -253,7 +253,7 @@ export function FilterBar({
               {openPanel === 'localMod' && (
                 <div className="space-y-3">
                   <div>
-                    <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#6B655B]">
+                    <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#71717A]">
                       Modalidade
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -270,8 +270,8 @@ export function FilterBar({
                     </div>
                   </div>
 
-                  <div className="border-t border-[#EFE8DA] pt-2.5">
-                    <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#6B655B]">
+                  <div className="border-t border-[#E4E4E7] pt-2.5">
+                    <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#71717A]">
                       Localização / UF
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -329,10 +329,10 @@ function FilterTriggerButton({
       onClick={onClick}
       className={`inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-bold transition-all whitespace-nowrap ${
         active
-          ? 'border-[#211F1C] bg-[#F2F6DF] text-[#211F1C]'
+          ? 'border-[#18181B] bg-[#F4F8E4] text-[#18181B]'
           : hasValue
-            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
-            : 'border-[#DDD4C4] bg-white text-[#3F3B35] hover:border-[#211F1C]'
+            ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B] shadow-[2px_2px_0px_#18181B]'
+            : 'border-[#E4E4E7] bg-white text-[#3F3F46] hover:border-[#18181B]'
       }`}
     >
       {icon}
@@ -357,8 +357,8 @@ function ChipOption({
       onClick={onClick}
       className={`h-8 rounded-lg border px-2.5 text-xs font-semibold transition-all ${
         selected
-          ? 'border-[#211F1C] bg-[#F3D2A2] text-[#211F1C]'
-          : 'border-[#DDD4C4] bg-[#FAF7F1] text-[#413D37] hover:border-[#211F1C] hover:bg-white'
+          ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B]'
+          : 'border-[#E4E4E7] bg-[#FAFAFA] text-[#3F3F46] hover:border-[#18181B] hover:bg-white'
       }`}
     >
       {label}

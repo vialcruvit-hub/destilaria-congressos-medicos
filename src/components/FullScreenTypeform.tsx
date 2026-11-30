@@ -120,14 +120,13 @@ export function FullScreenTypeform({
   const [showCongressSuggestions, setShowCongressSuggestions] = useState(false);
   const [completed, setCompleted] = useState<boolean>(Boolean(profile?.onboarding_completed));
 
-  const [saveState, setSaveState] = useState<AutosaveStatus>('idle');
   const saveTimerRef = useRef<number | null>(null);
+  const savingGraceTimerRef = useRef<number | null>(null);
   const saveSeqRef = useRef(0);
   const hydratedProfileRef = useRef<string | null>(profile ? profile.user_id : null);
 
   const updateSaveStatus = useCallback(
     (s: AutosaveStatus) => {
-      setSaveState(s);
       onSaveStatusChange?.(s);
     },
     [onSaveStatusChange]
@@ -226,12 +225,44 @@ export function FullScreenTypeform({
         window.clearTimeout(saveTimerRef.current);
         saveTimerRef.current = null;
       }
+      if (savingGraceTimerRef.current) {
+        window.clearTimeout(savingGraceTimerRef.current);
+        savingGraceTimerRef.current = null;
+      }
+
       const seq = ++saveSeqRef.current;
-      updateSaveStatus('saving');
+      let showedSaving = false;
+      let savingShownAt = 0;
+
+      // Evita piscar "Salvando" em alterações instantâneas (< 180 ms)
+      savingGraceTimerRef.current = window.setTimeout(() => {
+        if (seq === saveSeqRef.current) {
+          showedSaving = true;
+          savingShownAt = Date.now();
+          updateSaveStatus('saving');
+        }
+      }, 180);
+
       const { payload, slugs } = buildPayload(overrides);
       const res = await onAutoSave(payload, includeSlugs ? slugs : undefined);
+
+      if (savingGraceTimerRef.current) {
+        window.clearTimeout(savingGraceTimerRef.current);
+        savingGraceTimerRef.current = null;
+      }
+
       if (seq === saveSeqRef.current) {
-        updateSaveStatus(res.ok ? 'saved' : 'error');
+        const elapsedSinceIndicator = showedSaving ? Date.now() - savingShownAt : 400;
+        const holdMs = showedSaving ? Math.max(0, 380 - elapsedSinceIndicator) : 0;
+        if (holdMs > 0) {
+          window.setTimeout(() => {
+            if (seq === saveSeqRef.current) {
+              updateSaveStatus(res.ok ? 'saved' : 'error');
+            }
+          }, holdMs);
+        } else {
+          updateSaveStatus(res.ok ? 'saved' : 'error');
+        }
       }
     },
     [buildPayload, onAutoSave, updateSaveStatus]
@@ -246,18 +277,20 @@ export function FullScreenTypeform({
       if (saveTimerRef.current) {
         window.clearTimeout(saveTimerRef.current);
       }
-      updateSaveStatus('saving');
       saveTimerRef.current = window.setTimeout(() => {
         performSave(overrides, includeSlugs);
       }, delayMs);
     },
-    [performSave, updateSaveStatus]
+    [performSave]
   );
 
   useEffect(() => {
     return () => {
       if (saveTimerRef.current) {
         window.clearTimeout(saveTimerRef.current);
+      }
+      if (savingGraceTimerRef.current) {
+        window.clearTimeout(savingGraceTimerRef.current);
       }
     };
   }, []);
@@ -477,9 +510,9 @@ export function FullScreenTypeform({
   const institutionalHint = isInstitutionalEmailHint(publicationEmail);
 
   return (
-    <div className="flex min-h-[calc(100vh-69px)] flex-col">
+    <div className="flex min-h-[calc(100vh-65px)] flex-col">
       {/* Barra fina de progresso */}
-      <div className="w-full bg-[#EAE2D3]">
+      <div className="w-full bg-[#E6E0D5]">
         <motion.div
           className="h-1 bg-[#B7CC49]"
           initial={false}
@@ -500,62 +533,39 @@ export function FullScreenTypeform({
             transition={{ type: 'spring', stiffness: 300, damping: 28 }}
             className="w-full space-y-6"
           >
-            <div className="flex items-center justify-between gap-2 text-xs font-extrabold uppercase tracking-wider text-[#5A6D1F]">
-              <div className="flex items-center gap-2.5">
-                <span className="tabular-nums text-[#211F1C]">
-                  {String(step + 1).padStart(2, '0')} / {String(TOTAL_STEPS).padStart(2, '0')}
-                </span>
-                <span className="h-1 w-1 rounded-full bg-[#211F1C]/40" />
-                <span>{STEP_META[step].eyebrow}</span>
-              </div>
-
-              {saveState !== 'idle' && (
-                <span
-                  className={`inline-flex items-center gap-1 text-[11px] font-bold normal-case ${
-                    saveState === 'error'
-                      ? 'text-[#7D3B23]'
-                      : saveState === 'saved'
-                        ? 'text-[#4E6115]'
-                        : 'text-[#6B655B]'
-                  }`}
-                >
-                  {saveState === 'saving' && 'Salvando...'}
-                  {saveState === 'saved' && (
-                    <>
-                      <Check className="h-3.5 w-3.5 stroke-[3]" />
-                      <span>Salvo</span>
-                    </>
-                  )}
-                  {saveState === 'error' && 'Erro ao salvar'}
-                </span>
-              )}
+            <div className="flex items-center gap-2.5 text-xs font-extrabold uppercase tracking-wider text-[#4E6115]">
+              <span className="tabular-nums text-[#18181B]">
+                {String(step + 1).padStart(2, '0')} / {String(TOTAL_STEPS).padStart(2, '0')}
+              </span>
+              <span className="h-1 w-1 rounded-full bg-[#18181B]/35" />
+              <span>{STEP_META[step].eyebrow}</span>
             </div>
 
             {/* STEP 0: Identificação & E-mail Oficial de Publicações */}
             {step === 0 && (
               <div className="space-y-6">
                 <div>
-                  <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#211F1C]">
+                  <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#18181B]">
                     Olá, {firstName}.
                   </h1>
-                  <p className="mt-2.5 max-w-xl text-sm sm:text-base leading-relaxed text-[#5C554C]">
+                  <p className="mt-2.5 max-w-xl text-sm sm:text-base leading-relaxed text-[#52525B]">
                     Preencha seu perfil científico abaixo. Todas as respostas ficam salvas na hora
                     para orientar a formação dos grupos de escrita.
                   </p>
                 </div>
 
-                <div className="rounded-3xl border-2 border-[#211F1C] bg-white p-6 shadow-[4px_4px_0px_#211F1C]">
+                <div className="rounded-3xl border border-[#E4E4E7] bg-white p-6 shadow-xs">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#6B655B]">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#71717A]">
                         Dados nominais
                       </div>
                       {!editingIdentity && (
-                        <div className="mt-1 space-y-0.5 text-sm text-[#211F1C]">
+                        <div className="mt-1 space-y-0.5 text-sm text-[#18181B]">
                           <div className="font-display text-base font-extrabold">
                             {fullName || 'Nome não informado'}
                           </div>
-                          <div className="text-[#5C554C]">
+                          <div className="text-[#52525B]">
                             {institution || 'Instituição não informada'}
                           </div>
                         </div>
@@ -564,7 +574,7 @@ export function FullScreenTypeform({
                     <button
                       type="button"
                       onClick={() => setEditingIdentity((v) => !v)}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-bold text-[#5C554C] hover:bg-[#FAF7F1] hover:text-[#211F1C]"
+                      className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-bold text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#18181B]"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                       <span>{editingIdentity ? 'Concluir' : 'Editar'}</span>
@@ -574,7 +584,7 @@ export function FullScreenTypeform({
                   {editingIdentity && (
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="mb-1 block text-xs font-bold text-[#211F1C]">
+                        <label className="mb-1 block text-xs font-bold text-[#18181B]">
                           Nome completo
                         </label>
                         <input
@@ -585,11 +595,11 @@ export function FullScreenTypeform({
                             setFullName(v);
                             scheduleSave(450, { fullName: v });
                           }}
-                          className="h-10 w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 text-sm focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                          className="h-10 w-full rounded-xl border border-[#D4D4D8] bg-[#FAFAFA] px-3 text-sm text-[#18181B] focus:border-[#18181B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B7CC49]/35"
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-bold text-[#211F1C]">
+                        <label className="mb-1 block text-xs font-bold text-[#18181B]">
                           Instituição de vínculo
                         </label>
                         <input
@@ -601,16 +611,16 @@ export function FullScreenTypeform({
                             scheduleSave(450, { institution: v });
                           }}
                           placeholder="Ex.: FMUSP, UNIFESP, UNICAMP"
-                          className="h-10 w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 text-sm focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                          className="h-10 w-full rounded-xl border border-[#D4D4D8] bg-[#FAFAFA] px-3 text-sm text-[#18181B] focus:border-[#18181B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B7CC49]/35"
                         />
                       </div>
                     </div>
                   )}
 
-                  <div className="mt-5 grid gap-4 border-t border-[#EFE8DA] pt-5 sm:grid-cols-3">
+                  <div className="mt-5 grid gap-4 border-t border-[#E4E4E7] pt-5 sm:grid-cols-3">
                     <div className="sm:col-span-2">
-                      <label className="mb-1 flex items-center gap-1.5 text-xs font-extrabold text-[#211F1C]">
-                        <Mail className="h-3.5 w-3.5 text-[#5A6D1F]" />
+                      <label className="mb-1 flex items-center gap-1.5 text-xs font-extrabold text-[#18181B]">
+                        <Mail className="h-3.5 w-3.5 text-[#4E6115]" />
                         <span>E-mail oficial para publicações *</span>
                       </label>
                       <input
@@ -622,14 +632,14 @@ export function FullScreenTypeform({
                           scheduleSave(450, { publicationEmail: v });
                         }}
                         placeholder="ex.: seu.nome.med@gmail.com"
-                        className="h-11 w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3.5 text-sm font-medium text-[#211F1C] focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                        className="h-11 w-full rounded-xl border border-[#D4D4D8] bg-[#FAFAFA] px-3.5 text-sm font-medium text-[#18181B] focus:border-[#18181B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B7CC49]/35"
                       />
-                      <p className="mt-1.5 text-[11px] leading-relaxed text-[#5C554C]">
-                        Informe preferencialmente um <strong>e-mail não institucional</strong> (ex.:
+                      <p className="mt-1.5 text-[11px] leading-relaxed text-[#52525B]">
+                        Informe preferencialmente um <strong className="text-[#18181B]">e-mail não institucional</strong> (ex.:
                         Gmail) para maior agilidade nas submissões, coautorias e entregas de artigos.
                       </p>
                       {institutionalHint && (
-                        <div className="mt-2 rounded-xl border border-[#D49A4A] bg-[#FDF6E9] px-3 py-1.5 text-[11px] font-semibold text-[#7A4F16]">
+                        <div className="mt-2 rounded-xl border border-[#FCD34D] bg-[#FFFBEB] px-3 py-1.5 text-[11px] font-semibold text-[#B45309]">
                           Domínio institucional detectado — dê preferência a um e-mail pessoal para
                           agilidade nos envios e entregas.
                         </div>
@@ -637,7 +647,7 @@ export function FullScreenTypeform({
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-[#211F1C]">
+                      <label className="mb-1 block text-xs font-bold text-[#18181B]">
                         ORCID iD (opcional)
                       </label>
                       <input
@@ -645,35 +655,36 @@ export function FullScreenTypeform({
                         value={q.orcid}
                         onChange={(e) => updateQ({ orcid: e.target.value }, false)}
                         placeholder="0000-0000-0000-0000"
-                        className="h-11 w-full rounded-xl border-2 border-[#E4DDD0] bg-[#FAF7F1] px-3 font-mono text-xs text-[#211F1C] focus:border-[#211F1C] focus:bg-white focus:outline-none"
+                        className="h-11 w-full rounded-xl border border-[#D4D4D8] bg-[#FAFAFA] px-3 font-mono text-xs text-[#18181B] focus:border-[#18181B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B7CC49]/35"
                       />
                     </div>
                   </div>
                 </div>
 
                 <div className="space-y-2.5">
-                  <div className="text-sm font-bold text-[#211F1C]">
+                  <div className="text-sm font-bold text-[#18181B]">
                     Estágio acadêmico / profissional atual
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {ACADEMIC_STAGES.map((stage) => {
                       const active = academicStage === stage;
                       return (
                         <motion.button
-                          whileTap={{ scale: 0.96 }}
+                          whileTap={{ scale: 0.97 }}
                           key={stage}
                           type="button"
                           onClick={() => {
                             setAcademicStage(stage);
                             scheduleSave(120, { academicStage: stage });
                           }}
-                          className={`h-9 rounded-xl border-2 px-3.5 text-xs font-bold transition-all ${
+                          className={`flex min-h-10 items-center justify-between gap-2 rounded-xl border-2 px-3 py-2 text-left text-xs font-bold transition-all ${
                             active
-                              ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
-                              : 'border-[#DDD4C4] bg-white text-[#3F3B35] hover:border-[#211F1C]'
+                              ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B] shadow-[2px_2px_0px_#18181B]'
+                              : 'border-[#E4E4E7] bg-white text-[#3F3F46] hover:border-[#18181B]'
                           }`}
                         >
-                          {stage}
+                          <span className="leading-snug">{stage}</span>
+                          {active && <Check className="h-3.5 w-3.5 shrink-0 stroke-[3]" />}
                         </motion.button>
                       );
                     })}
@@ -686,10 +697,10 @@ export function FullScreenTypeform({
             {step === 1 && (
               <div className="space-y-6">
                 <div>
-                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
+                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#18181B]">
                     Quais são seus objetivos dentro do grupo?
                   </h1>
-                  <p className="mt-2 text-sm text-[#5C554C]">
+                  <p className="mt-2 text-sm text-[#52525B]">
                     Selecione todas as opções que correspondem às suas metas atuais.
                   </p>
                 </div>
@@ -705,15 +716,15 @@ export function FullScreenTypeform({
                         onClick={() => toggleMultiQ('intentions', opt.id)}
                         className={`flex items-start justify-between gap-3 rounded-2xl border-2 p-4 text-left transition-all ${
                           active
-                            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[3px_3px_0px_#211F1C]'
-                            : 'border-[#DDD4C4] bg-white text-[#211F1C] hover:border-[#211F1C]'
+                            ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B] shadow-[3px_3px_0px_#18181B]'
+                            : 'border-[#E4E4E7] bg-white text-[#18181B] hover:border-[#18181B]'
                         }`}
                       >
                         <div>
                           <div className="font-display text-sm font-extrabold">{opt.title}</div>
                           <div
                             className={`mt-1 text-xs leading-relaxed ${
-                              active ? 'text-[#211F1C]/85' : 'text-[#6B655B]'
+                              active ? 'text-[#18181B]/85' : 'text-[#52525B]'
                             }`}
                           >
                             {opt.hint}
@@ -722,8 +733,8 @@ export function FullScreenTypeform({
                         <span
                           className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
                             active
-                              ? 'border-[#211F1C] bg-white text-[#211F1C]'
-                              : 'border-[#CFC6B8] bg-[#FAF7F1]'
+                              ? 'border-[#18181B] bg-white text-[#18181B]'
+                              : 'border-[#D4D4D8] bg-[#FAFAFA]'
                           }`}
                         >
                           {active && <Check className="h-3 w-3 stroke-[3]" />}
@@ -739,23 +750,23 @@ export function FullScreenTypeform({
             {step === 2 && (
               <div className="space-y-5">
                 <div>
-                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
+                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#18181B]">
                     Quais áreas você tem interesse em pesquisar?
                   </h1>
-                  <p className="mt-2 text-sm text-[#5C554C]">
+                  <p className="mt-2 text-sm text-[#52525B]">
                     Marque as especialidades ou tópicos de sua preferência, ou adicione outro tema.
                   </p>
                 </div>
 
                 <div className="flex flex-col gap-2.5 sm:flex-row">
                   <div className="relative flex-1">
-                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8679]" />
+                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A1A1AA]" />
                     <input
                       type="text"
                       value={likedSearch}
                       onChange={(e) => setLikedSearch(e.target.value)}
                       placeholder="Buscar especialidade..."
-                      className="h-10 w-full rounded-xl border-2 border-[#DDD4C4] bg-white pl-10 pr-4 text-sm focus:border-[#211F1C] focus:outline-none"
+                      className="h-10 w-full rounded-xl border border-[#D4D4D8] bg-white pl-10 pr-4 text-sm text-[#18181B] placeholder:text-[#A1A1AA] focus:border-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#B7CC49]/35"
                     />
                   </div>
                   <div className="flex gap-2">
@@ -770,12 +781,12 @@ export function FullScreenTypeform({
                         }
                       }}
                       placeholder="Outro tema..."
-                      className="h-10 w-full rounded-xl border-2 border-[#DDD4C4] bg-white px-3.5 text-sm sm:w-44 focus:border-[#211F1C] focus:outline-none"
+                      className="h-10 w-full rounded-xl border border-[#D4D4D8] bg-white px-3.5 text-sm text-[#18181B] placeholder:text-[#A1A1AA] sm:w-44 focus:border-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#B7CC49]/35"
                     />
                     <button
                       type="button"
                       onClick={addCustomLiked}
-                      className="inline-flex h-10 items-center gap-1 rounded-xl border-2 border-[#211F1C] bg-[#F3D2A2] px-3.5 text-xs font-extrabold text-[#211F1C] hover:bg-[#EFC384]"
+                      className="inline-flex h-10 shrink-0 items-center gap-1 rounded-xl border-2 border-[#18181B] bg-[#B7CC49] px-3.5 text-xs font-extrabold text-[#18181B] hover:bg-[#A5BC35]"
                     >
                       <Plus className="h-4 w-4" />
                       <span>Adicionar</span>
@@ -785,7 +796,7 @@ export function FullScreenTypeform({
 
                 {likedAreas.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                    <span className="font-bold text-[#4E6115]">
+                    <span className="font-bold text-[#3F520F]">
                       Selecionadas ({likedAreas.length}):
                     </span>
                     {likedAreas.map((a) => (
@@ -793,7 +804,7 @@ export function FullScreenTypeform({
                         key={a}
                         type="button"
                         onClick={() => toggleLikedArea(a)}
-                        className="inline-flex items-center gap-1 rounded-full border border-[#211F1C] bg-[#B7CC49] px-2.5 py-0.5 text-[11px] font-bold text-[#211F1C]"
+                        className="inline-flex items-center gap-1 rounded-full border border-[#18181B] bg-[#B7CC49] px-2.5 py-0.5 text-[11px] font-bold text-[#18181B]"
                       >
                         <span>{a}</span>
                         <X className="h-3 w-3" />
@@ -813,8 +824,8 @@ export function FullScreenTypeform({
                         onClick={() => toggleLikedArea(area)}
                         className={`inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-3.5 text-xs font-bold transition-all ${
                           active
-                            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
-                            : 'border-[#DDD4C4] bg-white text-[#3F3B35] hover:border-[#211F1C]'
+                            ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B] shadow-[2px_2px_0px_#18181B]'
+                            : 'border-[#E4E4E7] bg-white text-[#3F3F46] hover:border-[#18181B]'
                         }`}
                       >
                         {active && <Check className="h-3 w-3 stroke-[3]" />}
@@ -830,23 +841,23 @@ export function FullScreenTypeform({
             {step === 3 && (
               <div className="space-y-5">
                 <div>
-                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
+                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#18181B]">
                     Quais áreas você prefere não pesquisar?
                   </h1>
-                  <p className="mt-2 text-sm text-[#5C554C]">
+                  <p className="mt-2 text-sm text-[#52525B]">
                     Definir temas que prefere evitar ajuda a direcionar melhor os grupos.
                   </p>
                 </div>
 
                 <div className="flex flex-col gap-2.5 sm:flex-row">
                   <div className="relative flex-1">
-                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8679]" />
+                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A1A1AA]" />
                     <input
                       type="text"
                       value={dislikedSearch}
                       onChange={(e) => setDislikedSearch(e.target.value)}
                       placeholder="Filtrar áreas a evitar..."
-                      className="h-10 w-full rounded-xl border-2 border-[#DDD4C4] bg-white pl-10 pr-4 text-sm focus:border-[#211F1C] focus:outline-none"
+                      className="h-10 w-full rounded-xl border border-[#D4D4D8] bg-white pl-10 pr-4 text-sm text-[#18181B] placeholder:text-[#A1A1AA] focus:border-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#B7CC49]/35"
                     />
                   </div>
                   <div className="flex gap-2">
@@ -861,12 +872,12 @@ export function FullScreenTypeform({
                         }
                       }}
                       placeholder="Outro assunto a evitar..."
-                      className="h-10 w-full rounded-xl border-2 border-[#DDD4C4] bg-white px-3.5 text-sm sm:w-52 focus:border-[#211F1C] focus:outline-none"
+                      className="h-10 w-full rounded-xl border border-[#D4D4D8] bg-white px-3.5 text-sm text-[#18181B] placeholder:text-[#A1A1AA] sm:w-52 focus:border-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#B7CC49]/35"
                     />
                     <button
                       type="button"
                       onClick={addCustomDisliked}
-                      className="inline-flex h-10 items-center gap-1 rounded-xl border-2 border-[#211F1C] bg-[#F6DFD5] px-3.5 text-xs font-extrabold text-[#7D3B23] hover:bg-[#F0CFC0]"
+                      className="inline-flex h-10 shrink-0 items-center gap-1 rounded-xl border-2 border-[#9E3F31] bg-[#FBF0EE] px-3.5 text-xs font-extrabold text-[#9E3F31] hover:bg-[#F6E1DD]"
                     >
                       <Plus className="h-4 w-4" />
                       <span>Adicionar</span>
@@ -876,7 +887,7 @@ export function FullScreenTypeform({
 
                 {dislikedAreas.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                    <span className="font-bold text-[#7D3B23]">
+                    <span className="font-bold text-[#9E3F31]">
                       Exclusões ({dislikedAreas.length}):
                     </span>
                     {dislikedAreas.map((a) => (
@@ -884,7 +895,7 @@ export function FullScreenTypeform({
                         key={a}
                         type="button"
                         onClick={() => toggleDislikedArea(a)}
-                        className="inline-flex items-center gap-1 rounded-full border border-[#7D3B23] bg-[#F6DFD5] px-2.5 py-0.5 text-[11px] font-bold text-[#7D3B23]"
+                        className="inline-flex items-center gap-1 rounded-full border border-[#9E3F31] bg-[#FBF0EE] px-2.5 py-0.5 text-[11px] font-bold text-[#9E3F31]"
                       >
                         <span>{a}</span>
                         <X className="h-3 w-3" />
@@ -904,8 +915,8 @@ export function FullScreenTypeform({
                         onClick={() => toggleDislikedArea(area)}
                         className={`inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-3.5 text-xs font-bold transition-all ${
                           active
-                            ? 'border-[#7D3B23] bg-[#F6DFD5] text-[#7D3B23] shadow-[2px_2px_0px_#7D3B23]'
-                            : 'border-[#DDD4C4] bg-white text-[#3F3B35] hover:border-[#7D3B23]'
+                            ? 'border-[#9E3F31] bg-[#FBF0EE] text-[#9E3F31] shadow-[2px_2px_0px_#9E3F31]'
+                            : 'border-[#E4E4E7] bg-white text-[#3F3F46] hover:border-[#9E3F31]'
                         }`}
                       >
                         {active && <ThumbsDown className="h-3 w-3" />}
@@ -921,29 +932,29 @@ export function FullScreenTypeform({
             {step === 4 && (
               <div className="space-y-5">
                 <div>
-                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
+                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#18181B]">
                     Quais tipos de estudo você gosta ou prefere evitar?
                   </h1>
-                  <p className="mt-2 text-sm text-[#5C554C]">
+                  <p className="mt-2 text-sm text-[#52525B]">
                     Indique <strong>Curto</strong> ou <strong>Não curto</strong> nos formatos em que
                     já tem preferência definida.
                   </p>
                 </div>
 
-                <div className="divide-y divide-[#E7DFD2] overflow-hidden rounded-3xl border-2 border-[#211F1C] bg-white shadow-[4px_4px_0px_#211F1C]">
+                <div className="divide-y divide-[#E4E4E7] overflow-hidden rounded-3xl border border-[#E4E4E7] bg-white shadow-xs">
                   {STUDY_TYPES_OPTIONS.map((item) => {
                     const liked = q.study_types_liked.includes(item.id);
                     const disliked = q.study_types_disliked.includes(item.id);
                     return (
                       <div
                         key={item.id}
-                        className="flex flex-col justify-between gap-2.5 px-4 py-3.5 sm:flex-row sm:items-center"
+                        className="flex flex-col justify-between gap-2.5 px-5 py-3.5 sm:flex-row sm:items-center"
                       >
                         <div>
-                          <div className="font-display text-sm font-bold text-[#211F1C]">
+                          <div className="font-display text-sm font-bold text-[#18181B]">
                             {item.id}
                           </div>
-                          <div className="text-xs text-[#6B655B]">{item.hint}</div>
+                          <div className="text-xs text-[#52525B]">{item.hint}</div>
                         </div>
 
                         <div className="flex shrink-0 items-center gap-2">
@@ -953,8 +964,8 @@ export function FullScreenTypeform({
                             onClick={() => toggleStudySentiment(item.id, 'like')}
                             className={`inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
                               liked
-                                ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
-                                : 'border-[#E4DDD0] bg-[#FAF7F1] text-[#5C554C] hover:border-[#211F1C]'
+                                ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B] shadow-[2px_2px_0px_#18181B]'
+                                : 'border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B] hover:border-[#18181B] hover:bg-white'
                             }`}
                           >
                             <ThumbsUp className="h-3.5 w-3.5" />
@@ -967,8 +978,8 @@ export function FullScreenTypeform({
                             onClick={() => toggleStudySentiment(item.id, 'dislike')}
                             className={`inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
                               disliked
-                                ? 'border-[#7D3B23] bg-[#F6DFD5] text-[#7D3B23] shadow-[2px_2px_0px_#7D3B23]'
-                                : 'border-[#E4DDD0] bg-[#FAF7F1] text-[#5C554C] hover:border-[#7D3B23]'
+                                ? 'border-[#9E3F31] bg-[#FBF0EE] text-[#9E3F31] shadow-[2px_2px_0px_#9E3F31]'
+                                : 'border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B] hover:border-[#9E3F31] hover:bg-white'
                             }`}
                           >
                             <ThumbsDown className="h-3.5 w-3.5" />
@@ -986,10 +997,10 @@ export function FullScreenTypeform({
             {step === 5 && (
               <div className="space-y-5">
                 <div>
-                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
+                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#18181B]">
                     Qual sua experiência prévia com pesquisa?
                   </h1>
-                  <p className="mt-2 text-sm text-[#5C554C]">
+                  <p className="mt-2 text-sm text-[#52525B]">
                     Ajuda a equilibrar membros com prática em escrita e membros iniciantes.
                   </p>
                 </div>
@@ -1005,15 +1016,15 @@ export function FullScreenTypeform({
                         onClick={() => updateQ({ experience_level: lvl.id }, true)}
                         className={`flex w-full items-center gap-3.5 rounded-2xl border-2 p-3.5 text-left transition-all ${
                           active
-                            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[3px_3px_0px_#211F1C]'
-                            : 'border-[#DDD4C4] bg-white text-[#211F1C] hover:border-[#211F1C]'
+                            ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B] shadow-[3px_3px_0px_#18181B]'
+                            : 'border-[#E4E4E7] bg-white text-[#18181B] hover:border-[#18181B]'
                         }`}
                       >
                         <span
                           className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 font-mono text-xs font-extrabold ${
                             active
-                              ? 'border-[#211F1C] bg-white text-[#211F1C]'
-                              : 'border-[#DDD4C4] bg-[#FAF7F1] text-[#5C554C]'
+                              ? 'border-[#18181B] bg-white text-[#18181B]'
+                              : 'border-[#D4D4D8] bg-[#FAFAFA] text-[#52525B]'
                           }`}
                         >
                           {lvl.key}
@@ -1021,7 +1032,7 @@ export function FullScreenTypeform({
                         <div className="flex-1">
                           <div className="font-display text-sm font-extrabold">{lvl.title}</div>
                           <div
-                            className={`text-xs ${active ? 'text-[#211F1C]/85' : 'text-[#6B655B]'}`}
+                            className={`text-xs ${active ? 'text-[#18181B]/85' : 'text-[#52525B]'}`}
                           >
                             {lvl.hint}
                           </div>
@@ -1032,7 +1043,7 @@ export function FullScreenTypeform({
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-[#211F1C]">
+                  <label className="mb-1.5 block text-xs font-bold text-[#18181B]">
                     Experiências anteriores ou publicações (opcional)
                   </label>
                   <input
@@ -1040,7 +1051,7 @@ export function FullScreenTypeform({
                     value={q.past_experience_note}
                     onChange={(e) => updateQ({ past_experience_note: e.target.value }, false)}
                     placeholder="Ex.: Participei de 1 revisão na faculdade ou apresentei pôster..."
-                    className="h-11 w-full rounded-xl border-2 border-[#DDD4C4] bg-white px-4 text-sm focus:border-[#211F1C] focus:outline-none"
+                    className="h-11 w-full rounded-xl border border-[#D4D4D8] bg-white px-4 text-sm text-[#18181B] placeholder:text-[#A1A1AA] focus:border-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#B7CC49]/35"
                   />
                 </div>
               </div>
@@ -1050,25 +1061,25 @@ export function FullScreenTypeform({
             {step === 6 && (
               <div className="space-y-5">
                 <div>
-                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
+                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#18181B]">
                     O que você já faz hoje e o que gostaria de aprender?
                   </h1>
-                  <p className="mt-2 text-sm text-[#5C554C]">
+                  <p className="mt-2 text-sm text-[#52525B]">
                     Permite identificar quem já domina cada etapa e quem quer desenvolvê-la em
                     conjunto.
                   </p>
                 </div>
 
-                <div className="divide-y divide-[#E7DFD2] overflow-hidden rounded-3xl border-2 border-[#211F1C] bg-white shadow-[4px_4px_0px_#211F1C]">
+                <div className="divide-y divide-[#E4E4E7] overflow-hidden rounded-3xl border border-[#E4E4E7] bg-white shadow-xs">
                   {SKILLS_OPTIONS.map((skill) => {
                     const has = q.skills_have.includes(skill);
                     const wants = q.skills_want_to_learn.includes(skill);
                     return (
                       <div
                         key={skill}
-                        className="flex flex-col justify-between gap-2 px-4 py-3 sm:flex-row sm:items-center"
+                        className="flex flex-col justify-between gap-2 px-5 py-3.5 sm:flex-row sm:items-center"
                       >
-                        <span className="text-xs sm:text-sm font-semibold text-[#211F1C]">
+                        <span className="text-xs sm:text-sm font-semibold text-[#18181B]">
                           {skill}
                         </span>
                         <div className="flex shrink-0 items-center gap-2">
@@ -1078,8 +1089,8 @@ export function FullScreenTypeform({
                             onClick={() => toggleSkillMode(skill, 'have')}
                             className={`h-9 rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
                               has
-                                ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
-                                : 'border-[#E4DDD0] bg-[#FAF7F1] text-[#5C554C] hover:border-[#211F1C]'
+                                ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B] shadow-[2px_2px_0px_#18181B]'
+                                : 'border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B] hover:border-[#18181B] hover:bg-white'
                             }`}
                           >
                             Já faço
@@ -1090,8 +1101,8 @@ export function FullScreenTypeform({
                             onClick={() => toggleSkillMode(skill, 'want')}
                             className={`h-9 rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
                               wants
-                                ? 'border-[#211F1C] bg-[#F3D2A2] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
-                                : 'border-[#E4DDD0] bg-[#FAF7F1] text-[#5C554C] hover:border-[#211F1C]'
+                                ? 'border-[#8EA82B] bg-[#EFF5D4] text-[#3F520F] shadow-[2px_2px_0px_#8EA82B]'
+                                : 'border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B] hover:border-[#8EA82B] hover:bg-white'
                             }`}
                           >
                             Quero aprender
@@ -1104,35 +1115,43 @@ export function FullScreenTypeform({
               </div>
             )}
 
-            {/* STEP 7: Papéis preferidos */}
+            {/* STEP 7: Papéis preferidos — Grid organizado 2 colunas */}
             {step === 7 && (
               <div className="space-y-5">
                 <div>
-                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
+                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#18181B]">
                     Em um projeto, em quais funções você se sente mais confortável?
                   </h1>
-                  <p className="mt-2 text-sm text-[#5C554C]">
+                  <p className="mt-2 text-sm text-[#52525B]">
                     Selecione uma ou mais atribuições que prefere assumir.
                   </p>
                 </div>
 
-                <div className="flex flex-wrap gap-2.5">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {PREFERRED_ROLES_OPTIONS.map((roleOpt) => {
                     const active = q.preferred_roles.includes(roleOpt);
                     return (
                       <motion.button
-                        whileTap={{ scale: 0.96 }}
+                        whileTap={{ scale: 0.98 }}
                         key={roleOpt}
                         type="button"
                         onClick={() => toggleMultiQ('preferred_roles', roleOpt)}
-                        className={`inline-flex min-h-10 items-center gap-2 rounded-xl border-2 px-4 py-2 text-left text-xs sm:text-sm font-bold transition-all ${
+                        className={`flex items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3.5 text-left text-xs sm:text-sm font-bold transition-all ${
                           active
-                            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
-                            : 'border-[#DDD4C4] bg-white text-[#211F1C] hover:border-[#211F1C]'
+                            ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B] shadow-[2px_2px_0px_#18181B]'
+                            : 'border-[#E4E4E7] bg-white text-[#18181B] hover:border-[#18181B]'
                         }`}
                       >
-                        {active && <Check className="h-3.5 w-3.5 stroke-[3]" />}
-                        <span>{roleOpt}</span>
+                        <span className="leading-snug">{roleOpt}</span>
+                        <span
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                            active
+                              ? 'border-[#18181B] bg-white text-[#18181B]'
+                              : 'border-[#D4D4D8] bg-[#FAFAFA]'
+                          }`}
+                        >
+                          {active && <Check className="h-3 w-3 stroke-[3]" />}
+                        </span>
                       </motion.button>
                     );
                   })}
@@ -1140,14 +1159,14 @@ export function FullScreenTypeform({
               </div>
             )}
 
-            {/* STEP 8: Disponibilidade & recursos */}
+            {/* STEP 8: Disponibilidade & recursos — Grids estruturados sem pills irregulares */}
             {step === 8 && (
               <div className="space-y-6">
                 <div>
-                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
+                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#18181B]">
                     Disponibilidade semanal e recursos que possui hoje
                   </h1>
-                  <p className="mt-2 text-sm text-[#5C554C]">
+                  <p className="mt-2 text-sm text-[#52525B]">
                     Ajuda a calibrar prazos realistas e aproveitar acessos já existentes no grupo.
                   </p>
                 </div>
@@ -1163,15 +1182,15 @@ export function FullScreenTypeform({
                         onClick={() => updateQ({ weekly_hours: opt.id }, true)}
                         className={`flex items-start gap-3 rounded-2xl border-2 p-3.5 text-left transition-all ${
                           active
-                            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[3px_3px_0px_#211F1C]'
-                            : 'border-[#DDD4C4] bg-white text-[#211F1C] hover:border-[#211F1C]'
+                            ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B] shadow-[3px_3px_0px_#18181B]'
+                            : 'border-[#E4E4E7] bg-white text-[#18181B] hover:border-[#18181B]'
                         }`}
                       >
                         <span
                           className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 font-mono text-[11px] font-extrabold ${
                             active
-                              ? 'border-[#211F1C] bg-white text-[#211F1C]'
-                              : 'border-[#DDD4C4] bg-[#FAF7F1] text-[#5C554C]'
+                              ? 'border-[#18181B] bg-white text-[#18181B]'
+                              : 'border-[#D4D4D8] bg-[#FAFAFA] text-[#52525B]'
                           }`}
                         >
                           {opt.key}
@@ -1180,7 +1199,7 @@ export function FullScreenTypeform({
                           <div className="font-display text-sm font-extrabold">{opt.id}</div>
                           <div
                             className={`mt-0.5 text-xs ${
-                              active ? 'text-[#211F1C]/85' : 'text-[#6B655B]'
+                              active ? 'text-[#18181B]/85' : 'text-[#52525B]'
                             }`}
                           >
                             {opt.hint}
@@ -1191,67 +1210,78 @@ export function FullScreenTypeform({
                   })}
                 </div>
 
-                <div className="space-y-2">
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-[#6B655B]">
+                <div className="space-y-2.5">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-[#52525B]">
                     Dinâmica de ritmo preferida
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     {PACE_OPTIONS.map((p) => {
                       const active = q.pace_preferences.includes(p);
                       return (
-                        <button
+                        <motion.button
+                          whileTap={{ scale: 0.98 }}
                           key={p}
                           type="button"
                           onClick={() => toggleMultiQ('pace_preferences', p)}
-                          className={`h-9 rounded-xl border-2 px-3 text-xs font-bold transition-all ${
+                          className={`flex items-start gap-2.5 rounded-xl border-2 px-3.5 py-3 text-left text-xs font-bold leading-snug transition-all ${
                             active
-                              ? 'border-[#211F1C] bg-[#F3D2A2] text-[#211F1C]'
-                              : 'border-[#DDD4C4] bg-white text-[#3F3B35] hover:border-[#211F1C]'
-                          }`}
-                        >
-                          {p}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-[#6B655B]">
-                    Recursos e acessos disponíveis
-                  </div>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {RESOURCES_OPTIONS.map((resOpt) => {
-                      const active = q.available_resources.includes(resOpt);
-                      return (
-                        <button
-                          key={resOpt}
-                          type="button"
-                          onClick={() => toggleMultiQ('available_resources', resOpt)}
-                          className={`flex items-start gap-2 rounded-xl border-2 p-3 text-left text-xs font-bold transition-all ${
-                            active
-                              ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C]'
-                              : 'border-[#DDD4C4] bg-white text-[#211F1C] hover:border-[#211F1C]'
+                              ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B] shadow-[2px_2px_0px_#18181B]'
+                              : 'border-[#E4E4E7] bg-white text-[#18181B] hover:border-[#18181B]'
                           }`}
                         >
                           <span
                             className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
                               active
-                                ? 'border-[#211F1C] bg-white text-[#211F1C]'
-                                : 'border-[#CFC6B8] bg-[#FAF7F1]'
+                                ? 'border-[#18181B] bg-white text-[#18181B]'
+                                : 'border-[#D4D4D8] bg-[#FAFAFA]'
+                            }`}
+                          >
+                            {active && <Check className="h-3 w-3 stroke-[3]" />}
+                          </span>
+                          <span>{p}</span>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-[#52525B]">
+                    Recursos e acessos disponíveis
+                  </div>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {RESOURCES_OPTIONS.map((resOpt) => {
+                      const active = q.available_resources.includes(resOpt);
+                      return (
+                        <motion.button
+                          whileTap={{ scale: 0.98 }}
+                          key={resOpt}
+                          type="button"
+                          onClick={() => toggleMultiQ('available_resources', resOpt)}
+                          className={`flex items-start gap-2.5 rounded-xl border-2 px-3.5 py-3 text-left text-xs font-bold leading-snug transition-all ${
+                            active
+                              ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B] shadow-[2px_2px_0px_#18181B]'
+                              : 'border-[#E4E4E7] bg-white text-[#18181B] hover:border-[#18181B]'
+                          }`}
+                        >
+                          <span
+                            className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                              active
+                                ? 'border-[#18181B] bg-white text-[#18181B]'
+                                : 'border-[#D4D4D8] bg-[#FAFAFA]'
                             }`}
                           >
                             {active && <Check className="h-3 w-3 stroke-[3]" />}
                           </span>
                           <span>{resOpt}</span>
-                        </button>
+                        </motion.button>
                       );
                     })}
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-[#211F1C]">
+                  <label className="mb-1.5 block text-xs font-bold text-[#18181B]">
                     Observação sobre orientadores, dados ou recursos (opcional)
                   </label>
                   <input
@@ -1259,7 +1289,7 @@ export function FullScreenTypeform({
                     value={q.resources_note}
                     onChange={(e) => updateQ({ resources_note: e.target.value }, false)}
                     placeholder="Ex.: Acesso institucional ao Embase ou preceptor disponível..."
-                    className="h-11 w-full rounded-xl border-2 border-[#DDD4C4] bg-white px-4 text-sm focus:border-[#211F1C] focus:outline-none"
+                    className="h-11 w-full rounded-xl border border-[#D4D4D8] bg-white px-4 text-sm text-[#18181B] placeholder:text-[#A1A1AA] focus:border-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#B7CC49]/35"
                   />
                 </div>
               </div>
@@ -1269,10 +1299,10 @@ export function FullScreenTypeform({
             {step === 9 && (
               <div className="space-y-6">
                 <div>
-                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#211F1C]">
+                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#18181B]">
                     Congressos e ideias abertas de pesquisa
                   </h1>
-                  <p className="mt-2 text-sm text-[#5C554C]">
+                  <p className="mt-2 text-sm text-[#52525B]">
                     Registre seu perfil de participação em eventos e temas livres que gostaria de
                     desenvolver.
                   </p>
@@ -1287,13 +1317,22 @@ export function FullScreenTypeform({
                         key={opt.id}
                         type="button"
                         onClick={() => updateQ({ travel_disposition: opt.id }, true)}
-                        className={`rounded-2xl border-2 p-3.5 text-left text-xs sm:text-sm font-bold transition-all ${
+                        className={`flex items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3.5 text-left text-xs sm:text-sm font-bold transition-all ${
                           active
-                            ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C] shadow-[2px_2px_0px_#211F1C]'
-                            : 'border-[#DDD4C4] bg-white text-[#211F1C] hover:border-[#211F1C]'
+                            ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B] shadow-[2px_2px_0px_#18181B]'
+                            : 'border-[#E4E4E7] bg-white text-[#18181B] hover:border-[#18181B]'
                         }`}
                       >
-                        {opt.label}
+                        <span className="leading-snug">{opt.label}</span>
+                        <span
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                            active
+                              ? 'border-[#18181B] bg-white text-[#18181B]'
+                              : 'border-[#D4D4D8] bg-[#FAFAFA]'
+                          }`}
+                        >
+                          {active && <Check className="h-3 w-3 stroke-[3]" />}
+                        </span>
                       </motion.button>
                     );
                   })}
@@ -1301,7 +1340,7 @@ export function FullScreenTypeform({
 
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div>
-                    <div className="mb-1.5 text-xs font-bold text-[#6B655B]">Modalidade</div>
+                    <div className="mb-1.5 text-xs font-bold text-[#52525B]">Modalidade</div>
                     <div className="flex flex-wrap gap-1.5">
                       {MODALIDADES_OPTIONS.map((m) => {
                         const active = modalities.includes(m.id);
@@ -1316,10 +1355,10 @@ export function FullScreenTypeform({
                               setModalities(next);
                               scheduleSave(120, { modalities: next });
                             }}
-                            className={`h-8 rounded-lg border-2 px-2.5 text-xs font-bold ${
+                            className={`h-8 rounded-lg border-2 px-2.5 text-xs font-bold transition-colors ${
                               active
-                                ? 'border-[#211F1C] bg-[#F3D2A2] text-[#211F1C]'
-                                : 'border-[#DDD4C4] bg-white text-[#5C554C]'
+                                ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B]'
+                                : 'border-[#E4E4E7] bg-white text-[#52525B] hover:border-[#18181B]'
                             }`}
                           >
                             {m.label}
@@ -1330,7 +1369,7 @@ export function FullScreenTypeform({
                   </div>
 
                   <div>
-                    <div className="mb-1.5 text-xs font-bold text-[#6B655B]">Abrangência</div>
+                    <div className="mb-1.5 text-xs font-bold text-[#52525B]">Abrangência</div>
                     <div className="flex flex-wrap gap-1.5">
                       {SCOPES_OPTIONS.map((sc) => {
                         const active = scopes.includes(sc.id);
@@ -1345,10 +1384,10 @@ export function FullScreenTypeform({
                               setScopes(next);
                               scheduleSave(120, { scopes: next });
                             }}
-                            className={`h-8 rounded-lg border-2 px-2.5 text-xs font-bold ${
+                            className={`h-8 rounded-lg border-2 px-2.5 text-xs font-bold transition-colors ${
                               active
-                                ? 'border-[#211F1C] bg-[#F3D2A2] text-[#211F1C]'
-                                : 'border-[#DDD4C4] bg-white text-[#5C554C]'
+                                ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B]'
+                                : 'border-[#E4E4E7] bg-white text-[#52525B] hover:border-[#18181B]'
                             }`}
                           >
                             {sc.label}
@@ -1359,7 +1398,7 @@ export function FullScreenTypeform({
                   </div>
 
                   <div>
-                    <div className="mb-1.5 text-xs font-bold text-[#6B655B]">Horizonte</div>
+                    <div className="mb-1.5 text-xs font-bold text-[#52525B]">Horizonte</div>
                     <div className="flex flex-wrap gap-1.5">
                       {YEARS_OPTIONS.map((y) => {
                         const active = years.includes(y);
@@ -1374,10 +1413,10 @@ export function FullScreenTypeform({
                               setYears(next);
                               scheduleSave(120, { years: next });
                             }}
-                            className={`h-8 rounded-lg border-2 px-2.5 text-xs font-bold tabular-nums ${
+                            className={`h-8 rounded-lg border-2 px-2.5 text-xs font-bold tabular-nums transition-colors ${
                               active
-                                ? 'border-[#211F1C] bg-[#B7CC49] text-[#211F1C]'
-                                : 'border-[#DDD4C4] bg-white text-[#5C554C]'
+                                ? 'border-[#18181B] bg-[#B7CC49] text-[#18181B]'
+                                : 'border-[#E4E4E7] bg-white text-[#52525B] hover:border-[#18181B]'
                             }`}
                           >
                             {y}
@@ -1392,7 +1431,7 @@ export function FullScreenTypeform({
                   <button
                     type="button"
                     onClick={() => setShowCongressSuggestions((v) => !v)}
-                    className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#211F1C] underline decoration-[#B7CC49] decoration-2 underline-offset-4"
+                    className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#18181B] underline decoration-[#B7CC49] decoration-2 underline-offset-4"
                   >
                     <span>
                       {showCongressSuggestions
@@ -1413,10 +1452,10 @@ export function FullScreenTypeform({
                         return (
                           <div
                             key={c.slug}
-                            className={`flex items-start justify-between gap-2 rounded-2xl border-2 p-3 ${
+                            className={`flex items-start justify-between gap-2 rounded-2xl border p-3 transition-colors ${
                               picked
-                                ? 'border-[#211F1C] bg-[#FDF6E9]'
-                                : 'border-[#E4DDD0] bg-white'
+                                ? 'border-[#18181B] bg-[#F4F8E4]'
+                                : 'border-[#E4E4E7] bg-white'
                             }`}
                           >
                             <button
@@ -1427,17 +1466,17 @@ export function FullScreenTypeform({
                               <span
                                 className={`mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border-2 ${
                                   picked
-                                    ? 'border-[#211F1C] bg-[#B7CC49]'
-                                    : 'border-[#BDB4A4] bg-white'
+                                    ? 'border-[#18181B] bg-[#B7CC49]'
+                                    : 'border-[#D4D4D8] bg-white'
                                 }`}
                               >
                                 {picked && <Check className="h-3 w-3 stroke-[3]" />}
                               </span>
                               <div>
-                                <div className="font-display text-xs font-bold text-[#211F1C]">
+                                <div className="font-display text-xs font-bold text-[#18181B]">
                                   {c.nome}
                                 </div>
-                                <div className="text-[11px] text-[#6B655B]">
+                                <div className="text-[11px] text-[#52525B]">
                                   {formatDateRange(c)} · {c.local_formatado}
                                 </div>
                               </div>
@@ -1446,7 +1485,7 @@ export function FullScreenTypeform({
                               href={buildGoogleSearchUrl(c)}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-[#5C554C] hover:bg-[#F3D2A2] hover:text-[#211F1C]"
+                              className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#18181B]"
                             >
                               <span>Google</span>
                               <ExternalLink className="h-3 w-3" />
@@ -1458,9 +1497,9 @@ export function FullScreenTypeform({
                   )}
                 </div>
 
-                <div className="space-y-4 border-t border-[#E4DDD0] pt-4">
+                <div className="space-y-4 border-t border-[#E4E4E7] pt-4">
                   <div>
-                    <label className="mb-1.5 block text-xs font-extrabold text-[#211F1C]">
+                    <label className="mb-1.5 block text-xs font-extrabold text-[#18181B]">
                       Temas ou perguntas clínicas que gostaria de transformar em artigo
                     </label>
                     <textarea
@@ -1468,13 +1507,13 @@ export function FullScreenTypeform({
                       value={q.dream_topics}
                       onChange={(e) => updateQ({ dream_topics: e.target.value }, false)}
                       placeholder="Ex.: Uso de IA em triagem de RX de tórax, manejo de dor crônica..."
-                      className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white p-3.5 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:outline-none"
+                      className="w-full rounded-2xl border border-[#D4D4D8] bg-white p-3.5 text-sm text-[#18181B] placeholder:text-[#A1A1AA] focus:border-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#B7CC49]/35"
                     />
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1.5 block text-xs font-extrabold text-[#211F1C]">
+                      <label className="mb-1.5 block text-xs font-extrabold text-[#18181B]">
                         Projetos ou casos já em andamento (opcional)
                       </label>
                       <textarea
@@ -1482,11 +1521,11 @@ export function FullScreenTypeform({
                         value={q.radar_projects}
                         onChange={(e) => updateQ({ radar_projects: e.target.value }, false)}
                         placeholder="Ex.: Série de casos ou congresso-alvo..."
-                        className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white p-3 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:outline-none"
+                        className="w-full rounded-2xl border border-[#D4D4D8] bg-white p-3 text-sm text-[#18181B] placeholder:text-[#A1A1AA] focus:border-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#B7CC49]/35"
                       />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-extrabold text-[#211F1C]">
+                      <label className="mb-1.5 block text-xs font-extrabold text-[#18181B]">
                         Restrições de calendário ou observações (opcional)
                       </label>
                       <textarea
@@ -1494,7 +1533,7 @@ export function FullScreenTypeform({
                         value={q.ideal_group_vision}
                         onChange={(e) => updateQ({ ideal_group_vision: e.target.value }, false)}
                         placeholder="Ex.: Provas em novembro, fluência em inglês..."
-                        className="w-full rounded-2xl border-2 border-[#DDD4C4] bg-white p-3 text-sm text-[#211F1C] placeholder:text-[#8E8679] focus:border-[#211F1C] focus:outline-none"
+                        className="w-full rounded-2xl border border-[#D4D4D8] bg-white p-3 text-sm text-[#18181B] placeholder:text-[#A1A1AA] focus:border-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#B7CC49]/35"
                       />
                     </div>
                   </div>
@@ -1506,37 +1545,37 @@ export function FullScreenTypeform({
             {step === 10 && (
               <div className="space-y-6">
                 <div>
-                  <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#211F1C]">
+                  <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#18181B]">
                     Perfil salvo, {firstName}.
                   </h1>
-                  <p className="mt-2 text-sm sm:text-base text-[#5C554C]">
+                  <p className="mt-2 text-sm sm:text-base text-[#52525B]">
                     Seus dados estão consolidados na aba Respostas para visualização coletiva do
                     grupo.
                   </p>
                 </div>
 
-                <div className="grid gap-4 rounded-3xl border-2 border-[#211F1C] bg-white p-6 shadow-[4px_4px_0px_#211F1C] sm:grid-cols-2">
+                <div className="grid gap-4 rounded-3xl border border-[#E4E4E7] bg-white p-6 shadow-xs sm:grid-cols-2">
                   <div>
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#6B655B]">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#71717A]">
                       E-mail para publicações
                     </div>
-                    <div className="mt-1 font-mono text-xs font-bold text-[#211F1C]">
+                    <div className="mt-1 font-mono text-xs font-bold text-[#18181B]">
                       {publicationEmail || 'Não informado'}
                     </div>
                   </div>
 
                   <div>
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#6B655B]">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#71717A]">
                       Disponibilidade &amp; Experiência
                     </div>
-                    <div className="mt-1 text-xs font-semibold text-[#211F1C]">
+                    <div className="mt-1 text-xs font-semibold text-[#18181B]">
                       {[q.weekly_hours, q.experience_level].filter(Boolean).join(' · ') ||
                         'Não informado'}
                     </div>
                   </div>
 
                   <div>
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#4E6115]">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#3F520F]">
                       Áreas de interesse ({likedAreas.length})
                     </div>
                     <div className="mt-1.5 flex flex-wrap gap-1">
@@ -1544,19 +1583,19 @@ export function FullScreenTypeform({
                         likedAreas.map((a) => (
                           <span
                             key={a}
-                            className="rounded-full bg-[#F2F6DF] px-2.5 py-0.5 text-xs font-bold text-[#211F1C]"
+                            className="rounded-full bg-[#F4F8E4] px-2.5 py-0.5 text-xs font-bold text-[#18181B]"
                           >
                             {a}
                           </span>
                         ))
                       ) : (
-                        <span className="text-xs text-[#8E8679]">Não selecionado</span>
+                        <span className="text-xs text-[#A1A1AA]">Não selecionado</span>
                       )}
                     </div>
                   </div>
 
                   <div>
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#7D3B23]">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#9E3F31]">
                       Áreas a evitar ({dislikedAreas.length})
                     </div>
                     <div className="mt-1.5 flex flex-wrap gap-1">
@@ -1564,23 +1603,23 @@ export function FullScreenTypeform({
                         dislikedAreas.map((a) => (
                           <span
                             key={a}
-                            className="rounded-full bg-[#F6DFD5] px-2.5 py-0.5 text-xs font-bold text-[#7D3B23]"
+                            className="rounded-full bg-[#FBF0EE] px-2.5 py-0.5 text-xs font-bold text-[#9E3F31]"
                           >
                             {a}
                           </span>
                         ))
                       ) : (
-                        <span className="text-xs text-[#8E8679]">Nenhuma restrição</span>
+                        <span className="text-xs text-[#A1A1AA]">Nenhuma restrição</span>
                       )}
                     </div>
                   </div>
 
                   {q.dream_topics.trim() && (
-                    <div className="sm:col-span-2 border-t border-[#EFE8DA] pt-3">
-                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#6B655B]">
+                    <div className="sm:col-span-2 border-t border-[#E4E4E7] pt-3">
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#71717A]">
                         Temas propostos
                       </div>
-                      <p className="mt-1 text-xs leading-relaxed text-[#211F1C]">
+                      <p className="mt-1 text-xs leading-relaxed text-[#18181B]">
                         {q.dream_topics}
                       </p>
                     </div>
@@ -1592,7 +1631,7 @@ export function FullScreenTypeform({
                     whileTap={{ scale: 0.97 }}
                     type="button"
                     onClick={onNavigateResponses}
-                    className="inline-flex h-10 items-center gap-2 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#211F1C] shadow-[2px_2px_0px_#211F1C] hover:bg-[#A8BE38]"
+                    className="inline-flex h-10 items-center gap-2 rounded-xl border-2 border-[#18181B] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#18181B] shadow-[2px_2px_0px_#18181B] hover:bg-[#A5BC35]"
                   >
                     <Users className="h-4 w-4" />
                     <span>Ver Respostas do Grupo</span>
@@ -1602,7 +1641,7 @@ export function FullScreenTypeform({
                   <button
                     type="button"
                     onClick={onNavigateCongresses}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#D6CCBC] bg-white px-4 text-xs font-bold text-[#211F1C] hover:border-[#211F1C] hover:bg-[#FDF6E9]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#D4D4D8] bg-white px-4 text-xs font-bold text-[#18181B] hover:border-[#18181B] hover:bg-[#F4F4F5]"
                   >
                     <Calendar className="h-4 w-4" />
                     <span>Explorar Congressos</span>
@@ -1611,7 +1650,7 @@ export function FullScreenTypeform({
                   <button
                     type="button"
                     onClick={() => goToStep(0)}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#D6CCBC] bg-white px-4 text-xs font-bold text-[#5C554C] hover:border-[#211F1C] hover:text-[#211F1C]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#D4D4D8] bg-white px-4 text-xs font-bold text-[#52525B] hover:border-[#18181B] hover:text-[#18181B]"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                     <span>Revisar etapas</span>
@@ -1624,13 +1663,13 @@ export function FullScreenTypeform({
       </main>
 
       {/* Navegação inferior padronizada */}
-      <footer className="sticky bottom-0 z-20 border-t border-[#E7DFD2] bg-[#FAF7F1]/92 backdrop-blur-md">
+      <footer className="sticky bottom-0 z-20 border-t border-[#E6E0D5] bg-[#FAF7F1]/92 backdrop-blur-md">
         <div className="relative mx-auto flex max-w-3xl items-center justify-between gap-3 px-5 py-3.5 sm:px-8">
           <button
             type="button"
             onClick={() => goToStep(step - 1)}
             disabled={step === 0}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#D6CCBC] bg-white px-4 text-xs font-bold text-[#211F1C] hover:border-[#211F1C] hover:bg-[#FDF6E9] disabled:opacity-35"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#D4D4D8] bg-white px-4 text-xs font-bold text-[#18181B] hover:border-[#18181B] hover:bg-[#F4F4F5] disabled:opacity-35"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Voltar</span>
@@ -1640,9 +1679,9 @@ export function FullScreenTypeform({
             <button
               type="button"
               onClick={() => setStepMenuOpen((v) => !v)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#DDD4C4] bg-white px-3 text-xs font-bold text-[#5C554C] hover:border-[#211F1C] hover:text-[#211F1C]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#E4E4E7] bg-[#F4F4F5] px-3 text-xs font-bold text-[#52525B] hover:border-[#18181B] hover:text-[#18181B]"
             >
-              <span className="tabular-nums font-extrabold text-[#211F1C]">
+              <span className="tabular-nums font-extrabold text-[#18181B]">
                 {step + 1}/{TOTAL_STEPS}
               </span>
               <span className="hidden sm:inline">· {STEP_META[step].short}</span>
@@ -1655,7 +1694,7 @@ export function FullScreenTypeform({
                   initial={{ opacity: 0, y: 8, scale: 0.97 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 8, scale: 0.97 }}
-                  className="absolute bottom-11 left-1/2 z-40 grid w-64 -translate-x-1/2 grid-cols-2 gap-1 rounded-2xl border-2 border-[#211F1C] bg-white p-2 shadow-[5px_5px_0px_#211F1C]"
+                  className="absolute bottom-11 left-1/2 z-40 grid w-64 -translate-x-1/2 grid-cols-2 gap-1 rounded-2xl border border-[#E4E4E7] bg-white p-2 shadow-xl ring-1 ring-[#18181B]/5"
                 >
                   {STEP_META.map((m, idx) => (
                     <button
@@ -1664,8 +1703,8 @@ export function FullScreenTypeform({
                       onClick={() => goToStep(idx)}
                       className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-left text-[11px] font-bold transition-colors ${
                         idx === step
-                          ? 'bg-[#B7CC49] text-[#211F1C]'
-                          : 'text-[#5C554C] hover:bg-[#FAF7F1] hover:text-[#211F1C]'
+                          ? 'bg-[#B7CC49] text-[#18181B]'
+                          : 'text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#18181B]'
                       }`}
                     >
                       <span className="tabular-nums opacity-60">{idx + 1}.</span>
@@ -1682,7 +1721,7 @@ export function FullScreenTypeform({
               <button
                 type="button"
                 onClick={() => goToStep(step + 1)}
-                className="hidden sm:inline-block px-2 py-1.5 text-xs font-bold text-[#8E8679] hover:text-[#211F1C]"
+                className="hidden sm:inline-block px-2 py-1.5 text-xs font-bold text-[#71717A] hover:text-[#18181B]"
               >
                 Pular
               </button>
@@ -1693,7 +1732,7 @@ export function FullScreenTypeform({
                 whileTap={{ scale: 0.96 }}
                 type="button"
                 onClick={() => goToStep(step + 1)}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#211F1C] shadow-[2px_2px_0px_#211F1C] hover:bg-[#A8BE38]"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#18181B] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#18181B] shadow-[2px_2px_0px_#18181B] hover:bg-[#A5BC35]"
               >
                 <span>
                   {step === 0 ? 'Avançar' : step === TOTAL_STEPS - 2 ? 'Concluir' : 'Continuar'}
@@ -1709,7 +1748,7 @@ export function FullScreenTypeform({
                 whileTap={{ scale: 0.96 }}
                 type="button"
                 onClick={onNavigateResponses}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#211F1C] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#211F1C] shadow-[2px_2px_0px_#211F1C] hover:bg-[#A8BE38]"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#18181B] bg-[#B7CC49] px-4 text-xs font-extrabold text-[#18181B] shadow-[2px_2px_0px_#18181B] hover:bg-[#A5BC35]"
               >
                 <span>Ver respostas</span>
                 <ArrowRight className="h-3.5 w-3.5" />
